@@ -298,7 +298,7 @@
     #orderOptions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
     #orderOptions button { padding:4px 10px; }
     #orderOptions button[aria-pressed=true] { color:var(--primary); background:var(--accent-bg); border-color:var(--accent-border); }
-    #rawInput { display:block; resize:none; width:100%; height:90px; max-height:240px; font-size:14px; padding:12px; margin:12px 0; background:var(--strip-bg2); }
+    #rawInput { display:block; resize:vertical; width:100%; min-height:90px; height:96px; max-height:70vh; font-size:14px; padding:12px; margin:12px 0; background:var(--strip-bg2); }
     #rawInput:focus { background:white; }
     .input-footer { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .input-footer .primary { margin-left:auto; }
@@ -349,7 +349,7 @@
     .combo-wrap { display:flex; position:relative; min-width:0; }
     .combo-wrap input { padding-right:22px; }
     .combo-arrow { position:absolute; right:1px; top:1px; bottom:1px; padding:0 5px; border:0; }
-    .combo-menu { position:fixed; z-index:10002; border-radius:10px; padding:4px; background:white; border:1px solid var(--border); box-shadow:0 6px 24px #102d221c; }
+    .combo-menu { position:fixed; z-index:10002; border-radius:10px; padding:4px; background:white; border:1px solid var(--border); box-shadow:0 6px 24px #102d221c; max-height:calc(100dvh - 16px); overflow-y:auto; }
     .combo-item { padding:7px 10px; cursor:pointer; font-size:13px; border-radius:6px; }
     .combo-item:hover { background:var(--accent-bg); }
     .fill-down-btn { display:none; position:absolute; right:1px; top:50%; transform:translateY(-50%); color:var(--primary); padding:1px 4px; background:var(--accent-bg); border-radius:4px; }
@@ -2811,9 +2811,23 @@
       if (event.key === "Enter" && !event.isComposing) document.getElementById("addSheetBtn").click();
     };
 
+    let lastAutoHeight = 0;
+    let userResizedIntake = false;
+    function syncManualResize() {
+      const currentInline = parseFloat(intake.style.height);
+      if (currentInline > 0 && Math.abs(currentInline - lastAutoHeight) > 2) {
+        userResizedIntake = true;
+      }
+    }
+    intake.addEventListener("pointerup", syncManualResize);
+    intake.addEventListener("mouseup", syncManualResize);
     function resizeInput() {
+      syncManualResize();
+      if (userResizedIntake) return;
       intake.style.height = "auto";
-      intake.style.height = Math.min(240, Math.max(90, intake.scrollHeight + 2)) + "px";
+      const next = Math.min(240, Math.max(90, intake.scrollHeight + 2));
+      lastAutoHeight = next;
+      intake.style.height = next + "px";
     }
     intake.oninput = resizeInput;
     intake.onkeydown = event => {
@@ -3433,8 +3447,6 @@
               const rect = wrap.getBoundingClientRect();
               const menu = document.createElement("div");
               menu.className = "combo-menu";
-              menu.style.left = `${rect.left}px`;
-              menu.style.top = `${rect.bottom + 4}px`;
               menu.style.minWidth = `${Math.max(rect.width, 120)}px`;
               for (const preset of PAYEE_PRESETS) {
                 const opt = document.createElement("div");
@@ -3447,6 +3459,16 @@
                 menu.appendChild(opt);
               }
               document.body.appendChild(menu);
+              const margin = 8;
+              const menuRect = menu.getBoundingClientRect();
+              const spaceBelow = window.innerHeight - rect.bottom - margin;
+              const spaceAbove = rect.top - margin;
+              const top = (spaceBelow >= menuRect.height + 4 || spaceBelow >= spaceAbove)
+                ? Math.max(margin, Math.min(rect.bottom + 4, window.innerHeight - menuRect.height - margin))
+                : Math.max(margin, rect.top - menuRect.height - 4);
+              const left = Math.max(margin, Math.min(rect.left, window.innerWidth - menuRect.width - margin));
+              menu.style.top = `${top}px`;
+              menu.style.left = `${left}px`;
               activeMenu = menu;
             };
             arrowBtn.onmousedown = (ev) => {
