@@ -3,323 +3,642 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>用户信息自动识别与 Excel 汇总工具</title>
+  <title>野狼户外 · 活动管理</title>
   <style>
     :root {
-      --bg: #f5f7fb;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --success: #059669;
-      --danger: #dc2626;
-      --accent-bg: #eff6ff;
+      --pine:#103b30;
+      --primary:#16754b;
+      --accent-bg:#edf7f1;
+      --border:#dfe7e2;
+      --text:#1d2923;
+      --muted:#65766c;
+      --danger:#b53737;
+      --shadow:0 2px 5px #14382905;
+      --sidebar:238px;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; background:#f4f7f4; color:var(--text); font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:25px; line-height:1.35; letter-spacing:.02em; overflow-wrap:anywhere; }
+    h2 { font-size:16px; font-weight:650; }
+    button,input,select,textarea { color:inherit; font:inherit; font-size:13px; }
+    input,select,textarea,button { border:1px solid var(--border); border-radius:8px; background:#fff; min-width:0; }
+    input,select,textarea { max-width:100%; padding:8px 11px; outline:none; }
+    input[type=checkbox] { accent-color:var(--primary); cursor:pointer; width:15px; height:15px; vertical-align:middle; margin:0; }
+    button { display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; font-weight:500; padding:7px 12px; white-space:nowrap; transition:background .14s, color .14s, border-color .14s; }
+    button:hover { background:#f1f6f2; border-color:#cddcd1; }
+    button:disabled { opacity:.46; cursor:default; }
+    button:focus-visible,input:focus,select:focus,textarea:focus { outline:2px solid #60ad8844; outline-offset:1px; border-color:#41946f; }
+    button.primary { background:var(--primary); color:white; border-color:var(--primary); }
+    button.primary:hover { background:#0d603c; }
+    .danger,button.danger:hover { color:var(--danger); }
+    button.danger:hover { background:#fff1ee; border-color:#f4d7d1; }
+    button.ghost { border-color:transparent; background:transparent; color:var(--muted); }
+    button.ghost:hover,button[aria-expanded=true].tool { color:var(--primary); background:var(--accent-bg); }
+    button.icon-only { padding:7px; height:35px; width:35px; flex:none; }
+    .ico { display:inline-block; vertical-align:middle; width:17px; height:17px; flex:none; background:currentColor; -webkit-mask:var(--image) center/contain no-repeat; mask:var(--image) center/contain no-repeat; }
+    .line,.actions,.section-head,.brand,.search,.nav-top { display:flex; align-items:center; gap:10px; }
+    .actions { flex-wrap:wrap; gap:8px; }
+    .section-head,.nav-top { justify-content:space-between; }
+    .hint { color:var(--muted); font-size:12px; }
+    .brand { font-size:20px; letter-spacing:.09em; font-weight:700; }
+    .peak { position:relative; display:inline-block; width:40px; height:32px; flex:none; color:#bde597; }
+    .peak:before,.peak:after { content:""; position:absolute; inset:0; background:currentColor; clip-path:polygon(0% 91%,41% 5%,62% 49%,52% 68%,41% 41%,16% 91%); }
+    .peak:after { color:#fff; clip-path:polygon(30% 91%,42% 67%,48% 78%,69% 29%,100% 91%,83% 91%,69% 62%,58% 91%); }
+    .auth-gate { position:fixed; inset:0; display:none; background:var(--pine); padding:5vw; align-items:center; justify-content:center; overflow:auto; }
+    .auth-gate.open { display:flex; }
+    .auth-layout { width:min(900px,100%); display:grid; grid-template-columns:1.25fr 1fr; background:white; border-radius:22px; overflow:hidden; box-shadow:0 20px 80px #001a1660; }
+    .auth-art { position:relative; background:#a5c6b2; min-height:456px; }
+    .scenery { width:100%; height:100%; position:absolute; inset:0; object-fit:cover; }
+    .auth-art .brand { position:absolute; bottom:34px; left:36px; color:white; font-size:25px; }
+    .auth-card { padding:48px 38px; align-self:center; }
+    .auth-card h1 { font-size:26px; margin-bottom:8px; }
+    .auth-card p { color:var(--muted); margin-bottom:32px; font-size:13px; }
+    .auth-card label { display:block; font-size:13px; margin-bottom:8px; font-weight:600; }
+    .auth-card input,.auth-card button { width:100%; height:44px; font-size:14px; }
+    .modal-err { color:var(--danger); min-height:30px; padding:4px 0; font-size:12px; }
+    .sidebar { position:fixed; width:var(--sidebar); inset:0 auto 0 0; background:var(--pine); color:#f5fff9; display:flex; flex-direction:column; z-index:50; padding:0 16px; overflow:auto; }
+    .nav-top { min-height:82px; padding:0 6px; }
+    .sidebar button { background:transparent; border-color:transparent; color:#deede4; }
+    .sidebar button:hover { background:#ffffff12; color:white; }
+    .sidebar .new-button { background:#d1eeb6; color:#143e2c; min-height:40px; font-weight:650; font-size:14px; }
+    .sidebar .new-button:hover { background:#e1fac9; color:#113829; }
+    .search { position:relative; min-width:0; }
+    .search .ico { position:absolute; left:10px; color:#88988f; pointer-events:none; }
+    .search input { width:100%; padding-left:34px; }
+    .sidebar .search { margin:16px 0 23px; }
+    .sidebar .search input { color:#fff; background:#ffffff0b; border-color:#ffffff25; }
+    .sidebar .search input::placeholder,.sidebar .search .ico { color:#a2beb1; }
+    .nav-label { display:flex; align-items:center; justify-content:space-between; margin:0 10px 8px; color:#a0bcaf; font-size:12px; }
+    .tabs { min-height:45px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#78a390 transparent; }
+    .tabs::-webkit-scrollbar { width:5px; }
+    .tabs::-webkit-scrollbar-thumb { border-radius:5px; background:#78a390; }
+    .tabs:empty { min-height:0; }
+    .sidebar .tab,.archive-link { display:flex; justify-content:flex-start; width:100%; text-align:left; padding:10px; border-radius:8px; gap:10px; margin-bottom:4px; font-size:14px; }
+    .tab .tab-name,.folder-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sidebar button.active { background:#255544; color:#e1f8ca; font-weight:600; }
+    .count { margin-left:auto; font-size:12px; font-weight:500; min-width:24px; text-align:center; background:#ffffff12; color:#bfd7ca; border-radius:6px; padding:1px 6px; }
+    .active .count { background:#d1eeb622; color:#d1eeb6; }
+    .nav-empty { font-size:13px; color:#a9c3b6; padding:8px 10px; }
+    .archive-nav { border-top:1px solid #ffffff21; margin:14px 0; padding-top:14px; }
+    .side-art { position:relative; flex:0 3 min(20vh,195px); min-height:0; margin:auto -16px 0; pointer-events:none; }
+    .side-art canvas { object-fit:fill; }
+    .sidebar .folder-btn { width:100%; justify-content:flex-start; padding:18px 5px 22px; border-radius:0; border-top:1px solid #ffffff21; gap:12px; }
+    .folder-copy { min-width:0; display:grid; gap:3px; text-align:left; }
+    .folder-copy small { color:#a9c3b6; font-size:11px; }
+    .folder-btn .ico:last-child { margin-left:auto; }
+    #appContainer { padding-left:var(--sidebar); }
+    #appContainer.compact { padding-left:0; }
+    .compact .sidebar,#closeNav,.nav-shade { display:none; }
+    .topbar { position:sticky; top:0; z-index:20; display:flex; gap:14px; align-items:center; padding:0 clamp(16px,2.6vw,44px); height:60px; background:#fff; border-bottom:1px solid var(--border); }
+    .topbar strong { font-size:14px; font-weight:600; }
+    .topbar .actions { margin-left:auto; }
+    .divider { width:1px; height:18px; background:var(--border); }
+    main { max-width:1860px; margin:auto; padding:22px clamp(16px,2.6vw,44px) 32px; }
+    .page-head { margin-bottom:18px; gap:12px; flex-wrap:wrap; }
+    .page-head .line { min-width:0; flex-wrap:wrap; }
+    .save-state { color:var(--muted); font-size:12px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+    .save-state:not(:empty)::before { content:""; height:7px; width:7px; border-radius:50%; background:currentColor; }
+    .save-state[data-level=ok] { color:#298258; }
+    .save-state[data-level=busy] { color:#aa6b17; }
+    .save-state[data-level=error] { color:var(--danger); }
+    .card,.metrics { border-radius:13px; background:white; box-shadow:var(--shadow); border:1px solid #e2e9e3; margin-bottom:16px; min-width:0; }
+    .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(176px,100%),1fr)); gap:14px 0; padding:16px 0; }
+    .metric { display:flex; gap:13px; align-items:center; min-width:0; text-align:left; padding:0 20px; border:0; border-radius:0; border-left:1px solid #e8ede9; justify-content:flex-start; white-space:normal; }
+    .metric:first-child { border-left:0; }
+    .metric small { display:block; font-size:12px; color:var(--muted); }
+    .metric strong { display:block; font-size:22px; line-height:1.35; font-variant-numeric:tabular-nums; font-weight:620; overflow-wrap:anywhere; }
+    .metric .ico { width:21px; height:21px; }
+    .symbol { width:40px; height:40px; background:#e8f5ed; color:var(--primary); display:grid; place-items:center; border-radius:11px; flex:none; }
+    .gold .symbol { background:#fff3df; color:#ad6918; }
+    .gold strong { color:#ae6513; }
+    .teal .symbol { background:#e8f4f5; color:#247478; }
+    .blue .symbol { background:#edf0fc; color:#5364a0; }
+    .intake { padding:15px 18px; }
+    .intake .section-head { flex-wrap:wrap; }
+    .section-head h2 { display:flex; align-items:center; gap:8px; }
+    .section-head h2 .ico { color:var(--primary); }
+    .mode-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+    .mode-row select { padding:5px 9px; max-width:min(320px,53vw); background:#f7f9f7; font-weight:500; }
+    #orderOptions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    #orderOptions button { padding:4px 10px; }
+    #orderOptions button[aria-pressed=true] { color:var(--primary); background:var(--accent-bg); border-color:#a9d7bf; }
+    #rawInput { display:block; resize:none; width:100%; height:90px; max-height:240px; font-size:14px; padding:12px; margin:12px 0; background:#fafcfb; }
+    #rawInput:focus { background:white; }
+    .input-footer { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .input-footer .primary { margin-left:auto; }
+    .input-footer .ghost { padding:6px; }
+    .shortcut { color:#dcf4e1; font-size:11px; margin-left:4px; }
+    .save-warning { margin:10px 0; background:#fff5e5; border:1px solid #f8d69d; color:#925616; padding:12px; border-radius:8px; font-size:13px; overflow-wrap:anywhere; }
+    .status { display:none; align-items:center; position:fixed; left:50%; transform:translateX(-50%); bottom:24px; background:#193d32; color:#fff; gap:14px; padding:10px 14px; box-shadow:0 8px 22px #021f2130; border-radius:10px; z-index:10100; width:max-content; max-width:92vw; max-height:33vh; overflow:auto; overflow-wrap:anywhere; font-size:13px; }
+    .status-close { background:#ffffff14; border:0; color:white; padding:0 7px; font-size:18px; }
+    .status-close:hover { background:#ffffff28; }
+    .roster { position:relative; }
+    .roster-head { padding:16px 18px; align-items:center; flex-wrap:wrap; }
+    .roster-head .actions { gap:6px; }
+    .roster-head .actions .search { width:clamp(176px,15vw,230px); }
+    .roster-head button,.roster-head select { height:34px; }
+    .roster-head input { height:34px; }
+    .roster-head select { padding:0 9px; background:#f8fbf9; max-width:136px; }
+    .roster-head .divider { margin:0 4px; }
+    #visibleCount { background:#edf4ef; color:#38624c; font-size:12px; border-radius:6px; padding:2px 7px; font-weight:500; }
+    .batch-tools { display:flex; align-items:center; flex-wrap:wrap; color:var(--primary); gap:8px; padding:9px 18px; background:var(--accent-bg); font-size:13px; }
+    .batch-tools button { padding:4px 9px; }
+    .table-wrap { overflow:auto; min-width:0; }
+    table { border-collapse:separate; border-spacing:0; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
+    th,td { padding:9px 12px; border-bottom:1px solid #e9eee9; text-align:left; height:45px; white-space:nowrap; vertical-align:middle; }
+    th { position:sticky; top:0; z-index:4; background:#f3f7f4; font-size:12px; font-weight:600; color:#56695f; height:40px; border-top:1px solid #e6ece7; }
+    tr:last-child td { border-bottom:0; }
+    td { background:#fff; }
+    tr:hover td { background:#f8fbf8; }
+    #tableContainer { max-height:62vh; scroll-padding:45px 8px 6px var(--name-space,120px); border-radius:0 0 13px 13px; }
+    #tableContainer table { table-layout:fixed; }
+    #tableContainer input[type=checkbox] { margin-right:9px; }
+    #tableContainer th:first-child,#tableContainer td:first-child { padding-left:17px; color:#77897e; }
+    #tableContainer :is(td,th):nth-child(2) { position:sticky; left:0; box-shadow:1px 0 #e8ede9; }
+    #tableContainer th:nth-child(2) { z-index:5; }
+    #tableContainer td:nth-child(2) { z-index:3; font-weight:550; }
+    #tableContainer tr.picked td { background:#ebf7ef; }
+    #tableContainer tr.located td { animation:locate 2s ease-out; }
+    @keyframes locate { from { background-color:#fff2d6; } }
+    #tableContainer th,#tableContainer td { overflow:hidden; text-overflow:ellipsis; }
+    #tableContainer .number,#tableContainer .center-col { text-align:center; }
+    #tableContainer .number .cell-input,#tableContainer .center-col .cell-input { text-align:center; }
+    .column-grip { position:absolute; right:0; inset-block:0; width:10px; cursor:col-resize; touch-action:none; user-select:none; }
+    th:hover .column-grip::after { content:""; position:absolute; inset:20% 3px 20% auto; width:2px; background:#9dc4aa; }
+    .editable-cell { position:relative; cursor:text; }
+    .editable-cell:focus { outline:2px solid var(--primary); outline-offset:-2px; }
+    .wrap-cell { white-space:normal; overflow-wrap:anywhere; }
+    td.cell-invalid { background:#fff0ed !important; color:var(--danger); }
+    .cell-input { width:100%; height:30px; padding:3px 5px; }
+    .combo-wrap { display:flex; position:relative; min-width:0; }
+    .combo-wrap input { padding-right:22px; }
+    .combo-arrow { position:absolute; right:1px; top:1px; bottom:1px; padding:0 5px; border:0; }
+    .combo-menu { position:fixed; z-index:10002; border-radius:10px; padding:4px; background:white; border:1px solid var(--border); box-shadow:0 6px 24px #102d221c; }
+    .combo-item { padding:7px 10px; cursor:pointer; font-size:13px; border-radius:6px; }
+    .combo-item:hover { background:var(--accent-bg); }
+    .fill-down-btn { display:none; position:absolute; right:1px; top:50%; transform:translateY(-50%); color:var(--primary); padding:1px 4px; background:#e0f6e9; border-radius:4px; }
+    td:hover .fill-down-btn { display:inline-flex; }
+    .fill-preview { outline:1px dashed var(--primary); outline-offset:-1px; background:#dff4e5 !important; }
+    .pill { display:inline-flex; align-items:center; padding:2px 9px; background:#edf2ef; color:#42584a; font-size:12px; border-radius:6px; }
+    .pill.mint { color:#146341; background:#e2f5e9; }
+    .pill.lilac { color:#7348a4; background:#f2eafc; }
+    .pill.sky { color:#23618c; background:#e3f1fc; }
+    .pill.amber { color:#965d15; background:#fff2dc; }
+    .del-btn { padding:2px 8px; color:var(--danger); border:0; background:transparent; }
+    @media (hover:hover) { tr:not(:hover):not(:focus-within) .del-btn { opacity:0; } }
+    .del-btn:hover { background:#ffefef; }
+    .empty { text-align:center; color:var(--muted); font-size:14px; padding:44px 20px; }
+    .empty .ico { display:block; margin:0 auto 12px; width:32px; height:32px; color:#8eaa97; }
+    .fullscreen-card { position:fixed; inset:0; z-index:9000; padding:12px; display:flex; flex-direction:column; overflow:auto; margin:0; border-radius:0; }
+    .fullscreen-card #tableContainer { max-height:none; flex:1; min-height:180px; }
+    .fullscreen-card > :not(#tableContainer) { flex-shrink:0; }
+    .fullscreen-card #fullTitle { display:inline; }
+    #fullTitle,.fullscreen-card #tableZoomBtn { display:none; }
+    .popup { position:fixed; z-index:9200; max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); overflow:auto; width:320px; background:white; border:1px solid var(--border); box-shadow:0 12px 40px #102c211f,0 2px 8px #102c2108; border-radius:14px; padding:16px; }
+    .popup h3,dialog h3,.modal-card h3 { font-size:16px; }
+    .popup .section-head { margin-bottom:10px; }
+    .popup .icon-only { width:26px; height:26px; }
+    .popup select,.popup input[type=text] { width:100%; }
+    .popup select { margin:5px 0; }
+    .popup .actions { margin-top:12px; }
+    .popup .actions button { flex:auto; }
+    .popup .hint { line-height:1.7; }
+    #folderCard { width:350px; }
+    [aria-expanded=true].tool,.tool.filtered { background:var(--accent-bg); color:var(--primary); border-color:#bedcc7; }
+    .tag-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:9px 18px; background:#f7faf8; border-top:1px solid #e9eee9; font-size:12px; }
+    .tag-bar-title { color:var(--muted); font-weight:600; white-space:nowrap; }
+    .tag-grid { display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex:1; min-width:0; }
+    .tag-chip { display:inline-flex; gap:5px; padding:4px 10px; align-items:center; border-radius:999px; border:1px solid var(--border); background:#fff; font-size:12px; cursor:pointer; user-select:none; white-space:nowrap; }
+    .tag-chip.checked { background:var(--accent-bg); border-color:#a5d4ba; color:#145c3d; font-weight:600; }
+    .tag-chip.drag-over { box-shadow:inset 2px 0 var(--primary); }
+    .tag-chip .tag-order { font-size:11px; color:#2b7a56; opacity:.85; }
+    .tag-chip .ico { width:13px; height:13px; cursor:grab; color:#7f9989; }
+    .tag-chip button { padding:0 3px; background:transparent; border:0; color:var(--muted); font-size:13px; line-height:1; }
+    .tag-chip button:hover { color:var(--danger); background:transparent; }
+    .tag-chip:hover { border-color:#bdd6c6; }
+    .tag-add { display:flex; align-items:center; gap:6px; margin-left:auto; }
+    .tag-add input { width:116px; height:29px; padding:3px 8px; font-size:12px; }
+    .tag-add button { height:29px; padding:0 10px; font-size:12px; }
+    .payee-strip { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 18px; background:#fbfdfb; border-top:1px solid #edf2ee; font-size:12px; }
+    .payee-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid transparent; cursor:pointer; font-size:12px; font-weight:500; transition:transform .1s, border-color .12s; }
+    .payee-chip:hover { border-color:#9fc9b0; }
+    .payee-chip.active { border-color:var(--primary); box-shadow:0 0 0 2px #16754b22; }
+    .payee-chip strong { font-variant-numeric:tabular-nums; }
+    .modal-mask { position:fixed; inset:0; background:#06291d65; z-index:9900; display:none; padding:18px; justify-content:center; align-items:center; }
+    .modal-mask.open { display:flex; }
+    .modal-card,dialog { color:var(--text); border-radius:16px; background:white; width:min(430px,94vw); padding:24px; border:0; box-shadow:0 14px 50px #09261824; }
+    dialog::backdrop { background:#06291d65; }
+    dialog p,.modal-card p { margin:12px 0; color:#4a6154; overflow-wrap:anywhere; }
+    dialog input,dialog select { display:block; width:100%; margin-top:10px; }
+    .modal-actions { margin-top:20px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+    #changeDetails { white-space:pre-wrap; max-height:32vh; overflow:auto; background:#f4f8f5; border-radius:8px; padding:10px; }
+    .welcome { position:relative; min-height:270px; overflow:hidden; padding:36px; background:#dceadb; display:flex; align-items:center; }
+    .welcome::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#f2f8ed 5%,#f2f8ede8 32%,transparent 76%); }
+    .welcome-copy { position:relative; z-index:1; max-width:400px; }
+    .welcome-copy p { margin:10px 0 22px; color:#486250; }
+    .welcome .scenery { object-fit:fill; }
+    #archiveView .card { overflow:hidden; }
+    @media(max-width:1330px){
+      :root { --sidebar:224px; }
+      main { padding-inline:20px; }
+      .topbar { padding-inline:20px; }
+      #tableContainer :is(td,th) { padding-inline:9px; }
     }
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 24px 16px 48px;
+    @media(max-width:1100px){
+      :root { --sidebar:212px; }
+      .roster-head .actions { flex:1 1 100%; }
+      .roster-head .search { flex:1; }
+      .metric { padding:0 12px; gap:9px; }
     }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 20px;
+    @media(max-width:850px){
+      #appContainer,#appContainer.compact { padding:0; }
+      .sidebar,.compact .sidebar { display:none; }
+      #appContainer.nav-open .sidebar,#closeNav { display:flex; }
+      .nav-open .nav-shade { display:block; position:fixed; z-index:49; background:#09261959; inset:0; }
+      .topbar { padding:0 13px; gap:8px; }
+      main { padding:16px; }
+      #modeHint,.shortcut { display:none; }
     }
-    header h1 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 700;
+    @media(max-width:620px){
+      .auth-layout { display:block; max-width:400px; }
+      .auth-art { min-height:146px; }
+      .auth-art .brand { bottom:16px; left:24px; font-size:20px; }
+      .auth-card { padding:24px; }
+      .auth-card h1,.page-head h1 { font-size:21px; }
+      .topbar .divider,.topbar strong,.tool .caption { display:none; }
+      .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px 0; }
+      .metric strong { font-size:18px; }
+      .symbol { width:30px; height:30px; }
+      .intake,.roster-head { padding:12px; }
+      .roster-head .actions .search { flex-basis:100%; }
+      .roster-head .actions { gap:5px; }
+      .roster-head .tool { padding:7px; }
+      .input-footer { gap:4px; }
+      .input-footer .ghost { padding:4px; }
+      .welcome { padding:22px; min-height:295px; align-items:flex-start; }
+      .welcome::after { background:linear-gradient(180deg,#f2f8ed 10%,#f2f8ede8 46%,transparent); }
+      .welcome-copy { max-width:100%; }
+      .mode-row select { max-width:calc(100vw - 115px); }
+      main { padding:12px; }
     }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: #ecfdf5;
-      color: #047857;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-    }
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .tab {
-      padding: 6px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .tab.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .tab .count {
-      font-size: 11px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(0,0,0,0.08);
-    }
-    .tab.active .count {
-      background: rgba(255,255,255,0.22);
-    }
-    textarea {
-      width: 100%;
-      min-height: 150px;
-      padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      resize: vertical;
-      outline: none;
-    }
-    textarea:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-    }
-    input[type="text"] {
-      padding: 7px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
-      outline: none;
-    }
-    input[type="text"]:focus {
-      border-color: var(--primary);
-    }
-    button {
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-    button:hover { background: #f3f4f6; }
-    button.primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    button.primary:hover { background: var(--primary-hover); }
-    button.success {
-      background: var(--success);
-      color: #fff;
-      border-color: var(--success);
-    }
-    button.success:hover { background: #047857; }
-    button.danger {
-      color: var(--danger);
-      border-color: #fecaca;
-      background: #fef2f2;
-    }
-    button.danger:hover { background: #fee2e2; }
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 8px;
-    }
-    .status {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: var(--accent-bg);
-      color: #1e40af;
-      font-size: 13px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .status-close {
-      border: none;
-      background: transparent;
-      color: #1e40af;
-      font-size: 16px;
-      line-height: 1;
-      padding: 2px 6px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .status-close:hover {
-      background: rgba(30, 64, 175, 0.12);
-    }
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      white-space: nowrap;
-    }
-    th {
-      background: #f8fafc;
-      font-weight: 600;
-      color: #374151;
-    }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f9fafb; }
-    .empty {
-      padding: 28px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-    }
-    .del-btn {
-      padding: 3px 8px;
-      font-size: 12px;
-      color: var(--danger);
-      border: 1px solid #fecaca;
-      background: #fff;
-      border-radius: 6px;
-    }
-    .del-btn:hover { background: #fef2f2; }
-    td.editable-cell {
-      cursor: text;
-    }
-    td.editable-cell:hover {
-      background: #eff6ff !important;
-    }
-    .cell-input {
-      width: 100%;
-      min-width: 80px;
-      padding: 4px 6px;
-      font-size: 13px;
-      border: 1px solid var(--primary);
-      border-radius: 4px;
-      outline: none;
+    #collapseIntake[aria-expanded=false] .ico { transform:rotate(180deg); }
+    #sheetTabs.viewing-archive button.active { background:transparent; color:#deede4; }
+    .roster .save-warning { margin:0 16px 12px; }
+    #filterCount:empty { display:none; }
+    .roster-head .actions #rosterTools { flex:initial; }
+    .pill { max-width:100%; overflow-wrap:anywhere; }
+    @media(max-width:620px) {
+      .roster-head .actions #rosterTools { flex:1 1 100%; flex-wrap:nowrap; }
+      .roster-head .actions .search { flex:1; }
+      .topbar #saveIndicator { font-size:11px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>用户信息自动识别 &amp; Excel 汇总工具</h1>
-        <div class="hint" style="margin-top:4px;">支持乱序粘贴、单行多人、多表自动分表、缺项正常录入、导出强制文本格式防身份证截断</div>
+  <div class="auth-gate" id="authGate">
+    <div class="auth-layout">
+      <div class="auth-art"><canvas class="scenery" width="880" height="930" aria-hidden="true"></canvas>
+        <div class="brand"><i class="peak"></i>野狼户外</div>
       </div>
-      <div class="badge">纯浏览器本地处理 · 数据不上传服务器</div>
-    </header>
-
-    <div class="grid">
-      <section class="card">
-        <h2>1. 选择或新建目标 Excel 表</h2>
-        <div class="toolbar">
-          <div class="tabs" id="sheetTabs"></div>
-          <input type="text" id="newSheetInput" placeholder="输入新活动名称" style="width:170px;" />
-          <button id="addSheetBtn">+ 新建活动</button>
+      <div class="auth-card">
+        <h1>活动管理</h1>
+        <p>验证通过后，此浏览器会记住登录状态。</p>
+        <label for="authInput">访问口令</label>
+        <input type="text" autocomplete="off" id="authInput" placeholder="请输入内部访问口令" />
+        <div class="modal-err" role="alert" id="authErr"></div>
+        <button class="primary" id="authSubmitBtn">进入工作台 <i class="ico" data-icon="arrow"></i></button>
+      </div>
+    </div>
+  </div>
+  <div id="appContainer" style="display:none;">
+    <div class="nav-shade" id="navShade"></div>
+    <aside class="sidebar" id="sidebar" aria-label="活动导航">
+      <div class="nav-top">
+        <div class="brand"><i class="peak"></i>野狼户外</div>
+        <button class="icon-only" id="closeNav" aria-label="关闭导航">✕</button>
+      </div>
+      <button class="new-button" data-create><i class="ico" data-icon="plus"></i>新建活动</button>
+      <label class="search"><i class="ico" data-icon="search"></i><input id="activitySearch" type="search" placeholder="搜索活动" aria-label="搜索活动" /></label>
+      <div class="nav-label"><span>进行中</span><span id="activeCount"></span></div>
+      <nav class="tabs" id="sheetTabs" aria-label="进行中的活动"></nav>
+      <div id="noMatches" class="nav-empty" hidden>未找到活动</div>
+      <div class="archive-nav">
+        <button id="toggleArchiveBtn" class="archive-link"><i class="ico" data-icon="archive"></i>归档记录<span class="count" id="archiveCount">0</span></button>
+      </div>
+      <div class="side-art"><canvas class="scenery" width="520" height="480" aria-hidden="true"></canvas></div>
+      <button class="folder-btn" data-panel="folderCard">
+        <i class="ico" data-icon="folder"></i><span class="folder-copy"><span id="folderName" class="folder-name">工作目录</span><small id="storageBadge">未连接</small></span><i class="ico" data-icon="settings"></i>
+      </button>
+    </aside>
+    <div class="topbar">
+      <button class="ghost icon-only" id="navToggle" aria-label="切换侧栏" title="切换侧栏" aria-controls="sidebar"><i class="ico" data-icon="sidebar"></i></button>
+      <span class="divider"></span><strong>活动管理</strong>
+      <div class="actions">
+        <span id="saveIndicator" class="save-state" role="status"></span>
+        <button id="importXlsxBtn"><i class="ico" data-icon="upload"></i>导入 Excel</button>
+        <input type="file" id="importXlsxInput" accept=".xlsx" hidden />
+        <button class="ghost icon-only" data-panel="folderCard" aria-label="工作目录设置" title="工作目录设置"><i class="ico" data-icon="settings"></i></button>
+      </div>
+    </div>
+    <main>
+      <div id="folderWarnings" class="save-warning" role="alert" hidden></div>
+      <section id="archiveView" hidden>
+        <div class="page-head section-head"><h1 id="archiveListTitle">归档记录</h1><button id="backToWork">返回工作区</button></div>
+        <div class="card"><div class="table-wrap" id="archiveListContainer"></div></div>
+      </section>
+      <div id="workView">
+        <div class="welcome card" id="welcome" hidden>
+          <canvas class="scenery" width="1500" height="460" aria-hidden="true"></canvas>
+          <div class="welcome-copy">
+            <h1>创建你的第一个活动</h1>
+            <p id="welcomeText">连接工作目录，打开已有名单或创建新活动。</p>
+            <div class="actions"><button class="primary" data-create>＋ 新建活动</button><button id="welcomeFolder" data-panel="folderCard">工作目录</button></div>
+          </div>
         </div>
-        <div class="hint">提示：若文本每行末尾带有目标表名（如 <code>表:活动A</code> 或 <code>活动B.xlsx</code>），会自动路由写入对应表格，无需手动切换。</div>
-      </section>
-
-      <section class="card">
-        <h2>2. 粘贴任意格式的用户文本</h2>
-        <textarea id="rawInput" placeholder="直接粘贴文本，支持任意顺序"></textarea>
-        <div class="toolbar" style="margin-top:12px; margin-bottom:0;">
-          <button class="primary" id="parseAddBtn">识别并添加到表格</button>
-          <button id="clearInputBtn">清空输入框</button>
-          <button id="demoBtn">填入示例数据</button>
+        <div class="page-head section-head" id="activityHeading">
+          <h1 id="currentTableTitle"></h1>
+          <div class="actions">
+            <button class="primary" id="exportCurrentBtn"><i class="ico" data-icon="archive"></i>归档活动</button>
+            <button class="danger" id="deleteSheetBtn">删除活动</button>
+          </div>
         </div>
-        <div class="status" id="statusBox">
-          <span id="statusText"></span>
-          <button class="status-close" id="statusCloseBtn" title="关闭提示">&times;</button>
+        <div class="metrics" id="summaryCounts" aria-live="polite" hidden></div>
+        <section class="card intake">
+          <div class="section-head">
+            <h2><i class="ico" data-icon="bolt"></i>快速录入</h2>
+            <div class="mode-row">
+              <span class="hint" id="modeHint"></span>
+              <select id="parseMode" aria-label="识别模式">
+            <option value="auto">智能识别</option>
+            <option value="basic">姓名、证件号、电话</option>
+            <option value="pickup">姓名、证件号、电话、价格、上车位置</option>
+            <option value="payee">姓名、证件号、电话、价格、收款人</option>
+            <option value="custom">自定义顺序</option>
+              </select>
+              <button class="ghost icon-only" id="collapseIntake" title="收起录入区" aria-label="收起录入区" aria-controls="intakeBody" aria-expanded="true"><i class="ico" data-icon="chevron"></i></button>
+            </div>
+          </div>
+          <div id="intakeBody">
+            <div id="customOrder" hidden><div id="orderOptions"></div></div>
+            <textarea id="rawInput" aria-label="粘贴用户信息" placeholder="直接粘贴文本，支持任意顺序"></textarea>
+            <div class="input-footer">
+              <button class="ghost" id="demoBtn">填入示例</button><span class="divider"></span>
+              <button class="ghost" id="clearInputBtn">清空</button>
+              <button class="primary" id="parseAddBtn">识别并添加 <span class="shortcut" id="quickKey"></span></button>
+            </div>
+          </div>
+        </section>
+        <section class="card roster" id="currentTableCard">
+          <div class="section-head roster-head">
+            <h2><span id="fullTitle"></span>人员名单 <span id="visibleCount"></span></h2>
+            <div class="actions">
+              <div id="rosterTools" class="actions" hidden>
+                <label class="search"><i class="ico" data-icon="search"></i><input id="tableSearch" type="search" placeholder="搜索姓名、号码或后 4 位" aria-label="搜索人员" /></label>
+                <select id="locationFilter" aria-label="按上车位置筛选"></select>
+                <select id="payeeFilter" aria-label="按收款人筛选"></select>
+                <select id="qualityFilter" aria-label="按数据状态筛选">
+                  <option value="">全部状态</option><option value="complete">信息完整</option>
+                  <option value="missing">待补信息</option><option value="invalid">格式异常</option>
+                </select>
+                <button id="clearFilters" class="ghost" hidden>重置</button>
+              </div>
+              <span class="divider"></span>
+              <button id="undoBtn" disabled title="撤销上一次修改 (Ctrl / ⌘ + Z)"><i class="ico" data-icon="undo"></i>撤销</button>
+              <button id="tableZoomBtn" title="全屏显示表格"><i class="ico" data-icon="expand"></i>全屏</button>
+              <button class="danger" id="clearCurrentBtn">清空名单</button>
+              <button id="exitFullscreenBtn" style="display:none">退出全屏</button>
+            </div>
+          </div>
+          <div class="tag-bar" id="tagBar" style="display:none;">
+            <span class="tag-bar-title">扩展列</span>
+            <div id="tagChipsWrap" class="tag-grid"></div>
+            <div class="tag-add"><input type="text" id="customTagInput" placeholder="自定义列名" aria-label="自定义列名" /><button id="addCustomTagBtn">＋ 添加</button></div>
+          </div>
+          <div class="payee-strip" id="groupStats" hidden></div>
+        <div class="save-warning" id="saveWarning" role="alert" hidden>
+          <span id="saveMessage"></span>
+          <button id="retrySaveBtn">重试保存</button>
+          <button id="downloadDraftBtn">下载当前副本</button>
         </div>
-      </section>
+          <div id="batchTools" class="batch-tools" hidden>
+            <strong id="selectionCount"></strong>
+            <button id="editSelected">批量修改</button>
+            <button id="moveSelected">移动到其他活动</button>
+            <button id="deleteSelected" class="danger">批量删除</button>
+            <button id="clearSelection">取消选择</button>
+          </div>
+          <div class="table-wrap" id="tableContainer"></div>
+        </section>
+      </div>
+    </main>
+    <div id="folderCard" class="popup" hidden>
+      <div class="section-head"><h3>工作目录</h3><button data-close class="ghost icon-only" aria-label="关闭">✕</button></div>
+      <p class="hint" id="folderStatusHint"></p>
+      <div class="actions">
+        <button class="primary" id="bindFolderBtn">选择本地文件夹</button>
+        <button id="reconnectFolderBtn" style="display:none;">恢复上次文件夹</button>
+        <button id="refreshFolderBtn" style="display:none;">刷新目录</button>
+      </div>
+    </div>
+    <div class="status" id="statusBox" role="status"><span id="statusText"></span><button class="status-close" id="statusCloseBtn" title="关闭提示">&times;</button></div>
+  </div>
+  <dialog id="activityDialog" aria-labelledby="activityDialogTitle">
+    <h3 id="activityDialogTitle">新建活动</h3>
+    <input type="text" id="newSheetInput" placeholder="输入活动名称" aria-label="活动名称" autofocus />
+    <div class="modal-err" id="activityError" role="alert"></div>
+    <div class="modal-actions"><button id="cancelActivity">取消</button><button class="primary" id="addSheetBtn">新建活动</button></div>
+  </dialog>
 
-      <section class="card">
-        <h2>
-          <span id="currentTableTitle">当前表：活动A</span>
-          <span style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="success" id="exportCurrentBtn">导出当前表 (.xlsx)</button>
-            <button class="danger" id="clearCurrentBtn">清空当前表</button>
-            <button class="danger" id="deleteSheetBtn">删除当前表</button>
-          </span>
-        </h2>
-        <div class="table-wrap" id="tableContainer"></div>
-      </section>
+  <dialog id="batchDialog" aria-labelledby="batchTitle">
+    <h3 id="batchTitle"></h3>
+    <p id="batchMessage"></p>
+    <select id="batchChoice" aria-label="选择字段或目标活动"></select>
+    <input type="text" id="batchValue" aria-label="批量填写内容" placeholder="填写新值" />
+    <datalist id="payeeChoices"></datalist>
+    <div class="modal-actions"><button id="cancelBatch" autofocus>取消</button><button id="applyBatch" class="primary">确认</button></div>
+  </dialog>
 
-      <section class="card">
-        <h2 style="margin-bottom:0;">
-          <span id="historyTitle" style="cursor:pointer; user-select:none;">4. 导出历史记录</span>
-          <span style="display:flex; gap:8px; align-items:center;">
-            <button id="toggleHistoryBtn">展开查看 ▾</button>
-            <button class="danger" id="clearHistoryBtn">清空历史</button>
-          </span>
-        </h2>
-        <div class="table-wrap" id="historyContainer" style="display:none; margin-top:12px; max-height:280px; overflow-y:auto;"></div>
-      </section>
+  <dialog id="personConflict" aria-labelledby="conflictHeading">
+    <h3 id="conflictHeading">确认人员信息</h3>
+    <p id="incomingSummary"></p>
+    <label for="personChoice">匹配到的记录</label>
+    <select id="personChoice"></select>
+    <p id="changeDetails"></p>
+    <div class="modal-actions">
+      <button id="skipPerson" autofocus>跳过此条</button>
+      <button id="addPerson">另存为新人</button>
+      <button id="fillPerson">只补空白</button>
+      <button id="mergePerson" class="primary">确认更新</button>
+    </div>
+  </dialog>
+
+  <div class="modal-mask" id="deleteModal">
+    <div class="modal-card">
+      <h3>确认删除活动</h3>
+      <p id="deleteModalMsg"></p>
+      <div class="modal-actions">
+        <button id="deleteCancelBtn">取消</button>
+        <button class="danger" id="deleteOkBtn">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="archiveBindModal">
+    <div class="modal-card">
+      <h3 id="bindModalTitle" style="color: var(--primary);">请先绑定本地文件夹</h3>
+      <p id="bindModalMsg"></p>
+      <div class="modal-actions">
+        <button id="archiveBindCancelBtn">取消</button>
+        <button class="primary" id="archiveBindOkBtn">确认并选择文件夹</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "user_info_excel_hub_v1";
+    const storageScope = decodeURIComponent(location.pathname).includes("/备份/") ? "_preview" : "";
+    const STORAGE_KEY = "user_info_excel_hub_v1" + storageScope;
+    const AUTH_STORAGE_KEY = "user_info_excel_auth_v1" + storageScope;
+    const EXPECTED_AUTH_HASH = "1479d64fc50fa329";
+    const IDB_NAME = "user_info_excel_fs_v1" + storageScope;
+    const IDB_STORE = "handles";
+    const IDB_DIR_KEY = "workDir";
+    const SUPPORTS_FS_ACCESS = typeof window.showDirectoryPicker === "function";
+    const DEFAULT_TAG_POOL = ["上车位置", "尾款", "住宿", "价格", "保险", "收款人"];
+    const PAYEE_PRESETS = ["小亿", "小绿", "桃子"];
+    const CORE_HEADER_SET = new Set(["签到", "姓名", "手机号", "身份证号", "身份证/护照号", "证件号", "护照号"]);
+
+    let dirHandle = null;
+    let savedDirHandle = null;
+    let diskSyncQueue = Promise.resolve();
+    let workspaceBusy = false;
+    let cacheError = "";
+    let diskVersions = new Map();
+    const pendingWrites = new Map();
+    const writeErrors = new Map();
+    const savedAt = new Map();
+    const undoStacks = new Map();
+    let archiveFiles = [];
+    const iconPaths = {
+      plus: "M5 12H19M12 5V19",
+      arrow: "M4 12H20M14 6L20 12L14 18",
+      chevron: "M6 15L12 9L18 15",
+      search: "M17.5 10.5A7 7 0 1 1 3.5 10.5A7 7 0 1 1 17.5 10.5M16 16L21 21",
+      folder: "M3 7V4H10L12 7H21V19H3ZM3 10H21",
+      archive: "M3 4H21V9H3ZM5 9V20H19V9M10 13H14",
+      settings: "M4 7H8M12 7H20M4 17H13M17 17H20M12 7A2 2 0 1 0 8 7A2 2 0 1 0 12 7M17 17A2 2 0 1 0 13 17A2 2 0 1 0 17 17",
+      sidebar: "M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4ZM9 4V20",
+      upload: "M4 15V20H20V15M12 15V4M7 9L12 4L17 9",
+      more: "M5 12h.2M12 12h.2M19 12h.2",
+      bolt: "M14 2L4 14H11L10 22L20 9H13Z",
+      columns: "M3 4H21V20H3ZM9 4V20M15 4V20",
+      filter: "M3 5H21L14 13V18L10 20V13Z",
+      chart: "M4 20V12M11 20V4M18 20V8",
+      undo: "M9 4L3 10L9 16M4 10H14Q21 10 21 18",
+      expand: "M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14",
+      calendar: "M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20M8 14H10M14 14H16M8 17H10",
+      people: "M13 8A4 4 0 1 1 5 8A4 4 0 1 1 13 8M2 20C2 12 16 12 16 20M16 5Q22 8 16 11M18 15Q22 16 22 20",
+      info: "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V13M12 17V17.2",
+      price: "M9 4L14 10L19 4M14 10V20M8 10H20M8 15H20",
+      wallet: "M21 9V6H5Q2 6 3 10V19H21V16M4 6L16 3V6M21 10H16Q13 13 16 16H21ZM17 13h.1",
+      grip: "M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1"
+    };
+
+    function prepareIcons() {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 72;
+      const brush = canvas.getContext("2d");
+      brush.scale(3, 3);
+      brush.lineCap = brush.lineJoin = "round";
+      const styles = document.createElement("style");
+      for (const [key, path] of Object.entries(iconPaths)) {
+        brush.clearRect(0, 0, 24, 24);
+        brush.lineWidth = ["more", "grip"].includes(key) ? 3.2 : 1.75;
+        brush.stroke(new Path2D(path));
+        styles.textContent += `[data-icon="${key}"] { --image:url(${canvas.toDataURL()}); }`;
+      }
+      document.head.appendChild(styles);
+    }
+
+    function paintLandscape(canvas) {
+      const brush = canvas.getContext("2d");
+      const { width, height } = canvas;
+      const dark = canvas.closest(".side-art");
+      const wide = width > height;
+      let seed = 73;
+      function random() {
+        seed = seed * 16807 % 2147483647;
+        return seed / 2147483647;
+      }
+      const sky = brush.createLinearGradient(0, 0, 0, height * .73);
+      sky.addColorStop(0, dark ? "#103b30" : "#89b4ab");
+      sky.addColorStop(1, dark ? "#416859" : "#ffedc9");
+      brush.fillStyle = sky;
+      brush.fillRect(0, 0, width, height);
+      brush.fillStyle = dark ? "#a3bc95" : "#fff5cf";
+      brush.beginPath();
+      brush.arc(width * (wide ? .8 : .68), height * .29, Math.min(width,height) * (dark ? .047 : .085), 0, Math.PI * 2);
+      brush.fill();
+      const tones = dark ? ["#345f51", "#2a5548", "#204b40", "#154235", "#0e362c", "#092f27"] : ["#99b9a5", "#78a192", "#517f72", "#326657", "#1b4c3f", "#0e342e"];
+      function pine(left, bottom, size) {
+        brush.fillRect(left - size * .012, bottom - size, size * .024, size);
+        for (let tier = 0; tier < 9; tier++) {
+          const span = size * (.036 + tier * .014);
+          const base = bottom - size * (.77 - tier * .09);
+          brush.beginPath();
+          brush.moveTo(left, base - size * .22);
+          brush.lineTo(left - span * (.7 + random() * .4), base);
+          brush.lineTo(left, base - size * .04);
+          brush.lineTo(left + span, base + random() * size * .025);
+          brush.fill();
+        }
+      }
+      tones.forEach((tone, layer) => {
+        const points = [];
+        const ridge = (start, end, left, right, roughness) => {
+          if (end - start <= 2) { points.push([start,left]); return; }
+          const middle = (start + end) / 2;
+          const peak = (left + right) / 2 + (random() - .5) * roughness;
+          ridge(start, middle, left, peak, roughness * .58);
+          ridge(middle, end, peak, right, roughness * .58);
+        };
+        const level = .38 + layer * .096;
+        const slope = layer % 2 === 0 ? -.105 : .08;
+        ridge(0, width + 3, height * (level + slope), height * (level - slope), height * .29);
+        brush.fillStyle = tone;
+        brush.beginPath();
+        brush.moveTo(0, height);
+        for (const point of points) brush.lineTo(...point);
+        brush.lineTo(width, height);
+        brush.fill();
+        if (layer >= 2) {
+          for (const [left, bottom] of points) {
+            if (random() > .28) continue;
+            const size = height * (.01 + random() * .004 * layer ** 2);
+            pine(left, bottom + size * .12, size);
+          }
+        }
+      });
+      for (let tree = 0; tree < 26; tree++) {
+        const edge = random() ** 2 * .36;
+        pine(width * (tree % 2 ? edge : 1 - edge), height * 1.04, height * (.17 + random() * .43) * (1 - edge * 2));
+      }
+    }
+
+    prepareIcons();
+    document.querySelectorAll(".scenery").forEach(paintLandscape);
+
 
     const NAME_ALIASES = new Set(["姓名", "名字", "名称", "联系人", "客户姓名", "用户姓名", "真实姓名", "name", "fullname"]);
     const PHONE_ALIASES = new Set(["手机号", "手机号码", "手机", "电话", "电话号码", "联系电话", "联系方式", "tel", "phone", "mobile"]);
-    const ID_ALIASES = new Set(["身份证号", "身份证号码", "身份证", "证件号", "证件号码", "idcard", "idnumber", "identity", "idno"]);
+    const ID_ALIASES = new Set(["身份证号", "身份证号码", "身份证", "身份证护照号", "护照", "护照号", "护照号码", "证件号", "证件号码", "idcard", "idnumber", "identity", "idno", "passport", "passportno"]);
     const LOCATION_ALIASES = new Set(["上车位置", "上车地点", "上车地", "上车点", "乘车点", "乘车地点", "集合地", "集合点", "集合地点", "集合位置", "地点", "位置", "地址", "location"]);
+    const PRICE_ALIASES = new Set(["价格", "费用", "金额", "单价", "总价", "团费", "价钱", "price", "amount", "fee"]);
+    const PAYEE_ALIASES = new Set(["收款人", "收款", "收款方", "收费人", "经手人", "收钱人", "payee"]);
+    const BALANCE_ALIASES = new Set(["尾款", "余款", "待付"]);
+    const STAY_ALIASES = new Set(["住宿", "房型", "酒店", "房间"]);
+    const INSURANCE_ALIASES = new Set(["保险", "保单"]);
     const REMARK_ALIASES = new Set(["备注", "说明", "其他", "其他信息", "remark", "note", "notes"]);
     const TARGET_ALIASES = new Set(["excel", "excel名", "excel名称", "目标表", "目标文件", "目标excel", "表", "表名", "文件名", "文件", "file", "target"]);
 
@@ -327,7 +646,12 @@
     const ID18_RE = /^\d{17}[\dX]$/;
     const ID15_RE = /^\d{15}$/;
     const LIKELY_ID_RE = /^\d{14,18}[\dXx]$/;
+    const PASSPORT_UNLABELED_RE = /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,15}$/;
+    const PASSPORT_VALID_RE = /^(?:(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,18}|\d{8,9})$/;
     const LIKELY_PHONE_RE = /^(?:0086|86)?1\d{9,11}$/;
+    const PRICE_RE = /^[¥￥]?\d{1,6}(?:\.\d{1,2})?[元块]?$/;
+    const PRICE_VALID_RE = /^\d+(?:\.\d{1,2})?$/;
+    const DATE_TOKEN_RE = /^\d{4}[\/\-年.]\d{1,2}[\/\-月.]\d{1,2}日?$/;
     const CN_NAME_RE = /^[\u4e00-\u9fff·•]{2,8}$/;
     const LATIN_NAME_RE = /^[A-Za-z][A-Za-z .'-]{1,29}$/;
     const KV_RE = /^([^\s:：=]{1,20})\s*[:：=]\s*(.+)$/;
@@ -356,7 +680,7 @@
     }
 
     function stripQuotes(val) {
-      return cleanText(val).replace(/^[`"'“”‘’,，、;；]+|[`"'“”‘’,，、;；]+$/g, "").trim();
+      return cleanText(val).replace(/^[`"'“”‘’,，、;；\\]+|[`"'“”‘’,，、;；\\]+$/g, "").trim();
     }
 
     function normHeaderKey(key) {
@@ -372,12 +696,78 @@
     }
 
     function normalizeId(raw) {
-      let text = toHalfWidth(cleanText(raw)).replace(/^(身份证号|身份证号码|身份证|证件号|证件号码|id)\s*[:：]\s*/i, "");
+      let text = toHalfWidth(cleanText(raw)).replace(/^(身份证\/护照号|身份证号|身份证号码|身份证|护照号|护照号码|护照|证件号|证件号码|passport|id)\s*[:：]\s*/i, "");
+      const parts = text.trim().split(/\s+/);
+      if (parts.length === 2 && DATE_TOKEN_RE.test(parts[1])) {
+        const code = parts[0].replace(/[\-_]/g, "").toUpperCase();
+        return `${code} ${parts[1]}`;
+      }
       return text.replace(/[\s\-_]/g, "").toUpperCase();
     }
 
     function normalizeName(raw) {
       return cleanText(raw).replace(/^(姓名|名字|联系人|客户姓名|用户姓名)\s*[:：]\s*/, "").replace(/\s+/g, " ").trim();
+    }
+
+    function validatePhoneField(phone) {
+      if (!phone) return "";
+      if (!CN_MOBILE_RE.test(phone)) {
+        return `手机号需为11位有效手机号（当前${phone.length}位：${phone}）`;
+      }
+      return "";
+    }
+
+    function validateIdField(idCard) {
+      if (!idCard) return "";
+      const parts = cleanText(idCard).split(/\s+/);
+      const baseId = parts[0] || "";
+      const trailingDate = parts[1] || "";
+      if (parts.length === 1 && (ID18_RE.test(baseId) || PASSPORT_VALID_RE.test(baseId))) {
+        return "";
+      }
+      if (parts.length === 2 && PASSPORT_VALID_RE.test(baseId) && DATE_TOKEN_RE.test(trailingDate)) {
+        return "";
+      }
+      return `证件号格式有误：身份证需为18位，护照需为6-18位字母数字（当前${idCard.length}位：${idCard}）`;
+    }
+
+    function getGenderFromIdCard(idCard) {
+      const id = cleanText(idCard).toUpperCase();
+      if (!ID18_RE.test(id)) return "";
+      const digit17 = Number(id.charAt(16));
+      return digit17 % 2 === 1 ? "男" : "女";
+    }
+
+    function autoFillGenderForSheet(sheetName) {
+      const rows = state.sheets[sheetName] || [];
+      for (const row of rows) {
+        if (!row.custom || typeof row.custom !== "object") row.custom = {};
+        if (!row.custom["性别"]) {
+          const g = getGenderFromIdCard(row.id_card);
+          if (g) row.custom["性别"] = g;
+        }
+      }
+    }
+
+    function validatePriceField(price) {
+      if (!price) return "";
+      const hw = toHalfWidth(cleanText(price));
+      if (!PRICE_VALID_RE.test(hw)) {
+        return `价格只能是数字（当前：${price}）`;
+      }
+      return "";
+    }
+
+    function validateRecordFields(rec) {
+      const errs = [];
+      const pErr = validatePhoneField(rec.phone || "");
+      if (pErr) errs.push(pErr);
+      const iErr = validateIdField(rec.id_card || "");
+      if (iErr) errs.push(iErr);
+      const priceVal = (rec.custom && rec.custom["价格"]) || "";
+      const prErr = validatePriceField(priceVal);
+      if (prErr) errs.push(prErr);
+      return errs;
     }
 
     function cleanTargetName(raw) {
@@ -401,7 +791,12 @@
       return "";
     }
 
+    function splitLabels(text) {
+      return text.replace(/\s+(?=[^\s:：=，,、;；|]{1,20}\s*[:：=])/g, "，");
+    }
+
     function tokenizeLine(rawLine) {
+      rawLine = splitLabels(rawLine);
       let parts = rawLine.split(/[,，、;；|\t]+/).map(stripQuotes).filter(Boolean);
       if (parts.length === 0) return [];
       if (parts.length <= 1) {
@@ -430,6 +825,22 @@
       return expanded;
     }
 
+    function resolveCustomKey(keyText) {
+      const nk = normHeaderKey(keyText);
+      if (LOCATION_ALIASES.has(nk)) return "上车位置";
+      if (PRICE_ALIASES.has(nk)) return "价格";
+      if (PAYEE_ALIASES.has(nk)) return "收款人";
+      if (BALANCE_ALIASES.has(nk)) return "尾款";
+      if (STAY_ALIASES.has(nk)) return "住宿";
+      if (INSURANCE_ALIASES.has(nk)) return "保险";
+      if (REMARK_ALIASES.has(nk)) return "备注";
+      if (Array.isArray(state.tagPool)) {
+        const matched = state.tagPool.find(t => normHeaderKey(t) === nk);
+        if (matched) return matched;
+      }
+      return "";
+    }
+
     function classifyToken(token) {
       if (EMPTY_KV_RE.test(token)) return { kind: "ignore", val: "" };
       const kv = token.match(KV_RE);
@@ -440,25 +851,26 @@
         if (NAME_ALIASES.has(nk)) return { kind: "name", val: valText };
         if (PHONE_ALIASES.has(nk)) return { kind: "phone", val: valText };
         if (ID_ALIASES.has(nk)) return { kind: "id_card", val: valText };
-        if (LOCATION_ALIASES.has(nk)) return { kind: "location", val: valText };
-        if (REMARK_ALIASES.has(nk)) return { kind: "remark", val: valText };
         if (TARGET_ALIASES.has(nk)) return { kind: "target", val: resolveSheetToken(valText) || cleanTargetName(valText) };
-        return { kind: "remark", val: `${keyText}:${valText}` };
+        const customTag = resolveCustomKey(keyText);
+        if (customTag) return { kind: "custom", tag: customTag, val: valText };
+        return { kind: "custom", tag: "备注", val: `${keyText}:${valText}` };
       }
       if (XLSX_RE.test(token)) return { kind: "target", val: token };
       const resolvedSheet = resolveSheetToken(token);
       if (resolvedSheet) return { kind: "target", val: resolvedSheet };
       const nid = normalizeId(token);
-      if (ID18_RE.test(nid) || ID15_RE.test(nid) || LIKELY_ID_RE.test(nid)) return { kind: "id_card", val: token };
+      if (ID18_RE.test(nid) || ID15_RE.test(nid) || LIKELY_ID_RE.test(nid) || PASSPORT_UNLABELED_RE.test(nid)) return { kind: "id_card", val: token };
       const nph = normalizePhone(token);
       if (CN_MOBILE_RE.test(nph) || LIKELY_PHONE_RE.test(nph)) return { kind: "phone", val: token };
-      if (PLACE_SUFFIX_RE.test(token)) return { kind: "location", val: token };
+      if (PRICE_RE.test(toHalfWidth(token))) return { kind: "custom", tag: "价格", val: toHalfWidth(token) };
+      if (PLACE_SUFFIX_RE.test(token)) return { kind: "custom", tag: "上车位置", val: token };
       if (CN_NAME_RE.test(token) || LATIN_NAME_RE.test(token)) return { kind: "name", val: token };
-      return { kind: "location", val: token };
+      return { kind: "custom", tag: "备注", val: token };
     }
 
     function parseSingleRecordFromTokens(tokens) {
-      const cur = { name: "", phone: "", id_card: "", location: "", remark: "", target: "" };
+      const cur = { name: "", phone: "", id_card: "", custom: {}, target: "" };
       const unlabeled = [];
       const remarkParts = [];
 
@@ -472,10 +884,13 @@
           if (NAME_ALIASES.has(nk) && !cur.name) cur.name = valText;
           else if (PHONE_ALIASES.has(nk) && !cur.phone) cur.phone = valText;
           else if (ID_ALIASES.has(nk) && !cur.id_card) cur.id_card = valText;
-          else if (LOCATION_ALIASES.has(nk) && !cur.location) cur.location = valText;
-          else if (REMARK_ALIASES.has(nk)) remarkParts.push(valText);
           else if (TARGET_ALIASES.has(nk) && !cur.target) cur.target = resolveSheetToken(valText) || cleanTargetName(valText);
-          else remarkParts.push(`${keyText}:${valText}`);
+          else {
+            const customTag = resolveCustomKey(keyText);
+            if (customTag === "备注") remarkParts.push(valText);
+            else if (customTag) cur.custom[customTag] = valText;
+            else remarkParts.push(`${keyText}:${valText}`);
+          }
           continue;
         }
         if (XLSX_RE.test(token) && !cur.target) {
@@ -488,7 +903,7 @@
           continue;
         }
         const nid = normalizeId(token);
-        if (!cur.id_card && (ID18_RE.test(nid) || ID15_RE.test(nid) || LIKELY_ID_RE.test(nid))) {
+        if (!cur.id_card && (ID18_RE.test(nid) || ID15_RE.test(nid) || LIKELY_ID_RE.test(nid) || PASSPORT_UNLABELED_RE.test(nid))) {
           cur.id_card = token;
           continue;
         }
@@ -501,28 +916,48 @@
       }
 
       if (!cur.name && unlabeled.length > 0) {
-        let chosenIdx = unlabeled.findIndex(t => CN_NAME_RE.test(t) && t.length <= 4 && !PLACE_SUFFIX_RE.test(t));
-        if (chosenIdx === -1) chosenIdx = unlabeled.findIndex(t => (CN_NAME_RE.test(t) || LATIN_NAME_RE.test(t)) && !PLACE_SUFFIX_RE.test(t));
-        if (chosenIdx === -1) chosenIdx = unlabeled.findIndex(t => CN_NAME_RE.test(t) || LATIN_NAME_RE.test(t));
-        if (chosenIdx === -1) chosenIdx = unlabeled.findIndex(t => !/^\d+$/.test(t));
+        let chosenIdx = unlabeled.findIndex(t => ((CN_NAME_RE.test(t) && t.length <= 4) || LATIN_NAME_RE.test(t)) && !PLACE_SUFFIX_RE.test(t) && !PRICE_RE.test(toHalfWidth(t)));
+        if (chosenIdx === -1) chosenIdx = unlabeled.findIndex(t => (CN_NAME_RE.test(t) || LATIN_NAME_RE.test(t)) && !PRICE_RE.test(toHalfWidth(t)));
+        if (chosenIdx === -1) chosenIdx = unlabeled.findIndex(t => !PRICE_RE.test(toHalfWidth(t)) && !/^\d+$/.test(t));
         if (chosenIdx !== -1) {
           cur.name = unlabeled.splice(chosenIdx, 1)[0];
         }
       }
 
+      const remainingText = [];
       for (const val of unlabeled) {
-        if (!cur.location) cur.location = val;
-        else remarkParts.push(val);
+        const hw = toHalfWidth(val);
+        if (PRICE_RE.test(hw) && !cur.custom["价格"]) {
+          cur.custom["价格"] = hw;
+        } else if (DATE_TOKEN_RE.test(hw)) {
+          const normBase = normalizeId(cur.id_card);
+          if (normBase && !ID18_RE.test(normBase) && !/\s/.test(normBase)) {
+            cur.id_card = `${normBase} ${hw}`;
+          } else {
+            remarkParts.push(hw);
+          }
+        } else {
+          remainingText.push(val);
+        }
       }
-      cur.remark = remarkParts.join("；");
+      if (remainingText.length > 0 && !cur.custom["上车位置"]) {
+        cur.custom["上车位置"] = remainingText.pop();
+      }
+      for (const val of remainingText) {
+        if ((CN_NAME_RE.test(val) || LATIN_NAME_RE.test(val)) && !cur.custom["收款人"]) {
+          cur.custom["收款人"] = val;
+        } else {
+          remarkParts.push(val);
+        }
+      }
+      if (remarkParts.length) cur.custom["备注"] = remarkParts.join("；");
 
-      if (!(cur.name || cur.phone || cur.id_card || cur.location || cur.remark)) return [];
+      if (!(cur.name || cur.phone || cur.id_card || Object.keys(cur.custom).length > 0)) return [];
       return [{
         name: normalizeName(cur.name),
         phone: normalizePhone(cur.phone),
         id_card: normalizeId(cur.id_card),
-        location: cleanText(cur.location),
-        remark: cleanText(cur.remark),
+        custom: cur.custom,
         target: cleanTargetName(cur.target)
       }];
     }
@@ -539,20 +974,19 @@
         return parseSingleRecordFromTokens(tokens);
       }
       const records = [];
-      let cur = { name: "", phone: "", id_card: "", location: "", remark: "", target: "" };
+      let cur = { name: "", phone: "", id_card: "", custom: {}, target: "" };
 
       function flush() {
-        if (cur.name || cur.phone || cur.id_card || cur.location || cur.remark) {
+        if (cur.name || cur.phone || cur.id_card || Object.keys(cur.custom).length > 0) {
           records.push({
             name: normalizeName(cur.name),
             phone: normalizePhone(cur.phone),
             id_card: normalizeId(cur.id_card),
-            location: cleanText(cur.location),
-            remark: cleanText(cur.remark),
+            custom: cur.custom,
             target: cleanTargetName(cur.target)
           });
         }
-        cur = { name: "", phone: "", id_card: "", location: "", remark: "", target: "" };
+        cur = { name: "", phone: "", id_card: "", custom: {}, target: "" };
       }
 
       for (const item of classified) {
@@ -561,11 +995,16 @@
         if (item.kind === "name" || item.kind === "phone" || item.kind === "id_card") {
           if (cur[item.kind] || coreFull) flush();
           cur[item.kind] = item.val;
-        } else if (item.kind === "location") {
-          if (!cur.location) cur.location = item.val;
-          else cur.remark = cur.remark ? `${cur.remark}；${item.val}` : item.val;
-        } else if (item.kind === "remark") {
-          cur.remark = cur.remark ? `${cur.remark}；${item.val}` : item.val;
+        } else if (item.kind === "custom") {
+          if (item.tag === "备注" && DATE_TOKEN_RE.test(toHalfWidth(item.val)) && cur.id_card && !ID18_RE.test(normalizeId(cur.id_card)) && !/\s/.test(normalizeId(cur.id_card))) {
+            cur.id_card = `${normalizeId(cur.id_card)} ${toHalfWidth(item.val)}`;
+          } else if (item.tag === "备注") {
+            cur.custom["备注"] = cur.custom["备注"] ? `${cur.custom["备注"]}；${item.val}` : item.val;
+          } else if (!cur.custom[item.tag]) {
+            cur.custom[item.tag] = item.val;
+          } else {
+            cur.custom["备注"] = cur.custom["备注"] ? `${cur.custom["备注"]}；${item.val}` : item.val;
+          }
         } else if (item.kind === "target") {
           cur.target = item.val;
         }
@@ -576,23 +1015,23 @@
 
     function parseInputText(text) {
       const all = [];
-      let verticalBuf = { name: "", phone: "", id_card: "", location: "", remark: "", target: "" };
+      let verticalBuf = { name: "", phone: "", id_card: "", custom: {}, target: "" };
 
       function flushVertical() {
-        if (verticalBuf.name || verticalBuf.phone || verticalBuf.id_card || verticalBuf.location || verticalBuf.remark) {
+        if (verticalBuf.name || verticalBuf.phone || verticalBuf.id_card || Object.keys(verticalBuf.custom).length > 0) {
           all.push({
             name: normalizeName(verticalBuf.name),
             phone: normalizePhone(verticalBuf.phone),
             id_card: normalizeId(verticalBuf.id_card),
-            location: cleanText(verticalBuf.location),
-            remark: cleanText(verticalBuf.remark),
+            custom: verticalBuf.custom,
             target: cleanTargetName(verticalBuf.target)
           });
         }
-        verticalBuf = { name: "", phone: "", id_card: "", location: "", remark: "", target: "" };
+        verticalBuf = { name: "", phone: "", id_card: "", custom: {}, target: "" };
       }
 
-      for (const rawLine of String(text || "").split(/\r?\n/)) {
+      const inputLines = String(text || "").split(/\r?\n/);
+      for (const [index, rawLine] of inputLines.entries()) {
         const trimmed = cleanText(rawLine);
         if (!trimmed) {
           flushVertical();
@@ -606,14 +1045,30 @@
           if (item.kind === "ignore") {
             if (/[;；]$/.test(trimmed)) flushVertical();
             continue;
-          } else if (item.kind === "name" || item.kind === "phone" || item.kind === "id_card" || item.kind === "target") {
+          } else if (item.kind === "name") {
+            const nextLine = cleanText(inputLines[index + 1]);
+            const nextTokens = tokenizeLine(nextLine);
+            const nextKind = nextTokens.length === 1 ? classifyToken(nextTokens[0]).kind : "";
+            const startsNew = KV_RE.test(tokens[0]) || (nextKind === "phone" && verticalBuf.phone) || (nextKind === "id_card" && verticalBuf.id_card);
+            if (!startsNew && verticalBuf.name && !verticalBuf.custom["上车位置"] && (verticalBuf.id_card || verticalBuf.phone || verticalBuf.custom["价格"])) {
+              verticalBuf.custom["上车位置"] = item.val;
+            } else {
+              if (verticalBuf.name) flushVertical();
+              verticalBuf.name = item.val;
+            }
+          } else if (item.kind === "phone" || item.kind === "id_card" || item.kind === "target") {
             if (verticalBuf[item.kind]) flushVertical();
             verticalBuf[item.kind] = item.val;
-          } else if (item.kind === "location") {
-            if (!verticalBuf.location) verticalBuf.location = item.val;
-            else verticalBuf.remark = verticalBuf.remark ? `${verticalBuf.remark}；${item.val}` : item.val;
-          } else if (item.kind === "remark") {
-            verticalBuf.remark = verticalBuf.remark ? `${verticalBuf.remark}；${item.val}` : item.val;
+          } else if (item.kind === "custom") {
+            if (item.tag === "备注" && DATE_TOKEN_RE.test(toHalfWidth(item.val)) && verticalBuf.id_card && !ID18_RE.test(normalizeId(verticalBuf.id_card)) && !/\s/.test(normalizeId(verticalBuf.id_card))) {
+              verticalBuf.id_card = `${normalizeId(verticalBuf.id_card)} ${toHalfWidth(item.val)}`;
+            } else if (item.tag === "备注") {
+              verticalBuf.custom["备注"] = verticalBuf.custom["备注"] ? `${verticalBuf.custom["备注"]}；${item.val}` : item.val;
+            } else if (!verticalBuf.custom[item.tag]) {
+              verticalBuf.custom[item.tag] = item.val;
+            } else {
+              verticalBuf.custom["备注"] = verticalBuf.custom["备注"] ? `${verticalBuf.custom["备注"]}；${item.val}` : item.val;
+            }
           }
           if (/[;；]$/.test(trimmed)) flushVertical();
         } else {
@@ -625,87 +1080,480 @@
       return all;
     }
 
-    // --- State Management ---
+    const baseOrder = ["姓名", "证件号", "电话"];
+    const readingOrders = {
+      basic: baseOrder,
+      pickup: [...baseOrder, "价格", "上车位置"],
+      payee: [...baseOrder, "价格", "收款人"]
+    };
+    const modeSelect = document.getElementById("parseMode");
+
+    function currentMode() {
+      const name = state.activeSheet;
+      state.inputModes ||= {};
+      return state.inputModes[name] ||= { mode: "auto", order: [] };
+    }
+
+    function selectedOrder() {
+      const { mode, order } = currentMode();
+      return mode === "custom" ? order : readingOrders[mode];
+    }
+
+    function renderMode() {
+      const settings = currentMode();
+      modeSelect.value = settings.mode;
+      const custom = settings.mode === "custom";
+      document.getElementById("customOrder").hidden = !custom;
+      const options = document.getElementById("orderOptions");
+      options.innerHTML = "";
+      if (custom) {
+        const fields = new Set([...baseOrder, ...state.tagPool, ...settings.order, "备注"]);
+        for (const field of fields) {
+          const position = settings.order.indexOf(field);
+          const button = document.createElement("button");
+          button.setAttribute("aria-pressed", String(position >= 0));
+          button.textContent = position < 0 ? field : `${position + 1} · ${field}`;
+          button.onclick = () => {
+            if (position < 0) settings.order.push(field);
+            else settings.order.splice(position, 1);
+            renderMode();
+            saveState();
+          };
+          options.appendChild(button);
+        }
+      }
+      const order = selectedOrder();
+      document.getElementById("modeHint").textContent = custom ? "按输入顺序点击字段，再次点击可移除" : order ? "每行一人，中间缺项请保留逗号或制表符" : "支持乱序和带标签的文本";
+      modeSelect.style.width = settings.mode === "auto" ? "108px" : settings.mode === "custom" ? "138px" : "auto";
+      document.getElementById("rawInput").placeholder = order ? order.join("，") || "请先选择字段" : "直接粘贴文本，支持任意顺序";
+    }
+
+    modeSelect.onchange = () => {
+      currentMode().mode = modeSelect.value;
+      renderMode();
+      saveState();
+    };
+
+    function orderedRecord(values, order) {
+      const record = { name: "", phone: "", id_card: "", custom: {}, target: "" };
+      const last = values[values.length - 1] || "";
+      const label = last.match(KV_RE);
+      if (label && TARGET_ALIASES.has(normHeaderKey(label[1]))) {
+        record.target = classifyToken(values.pop()).val;
+      } else if (XLSX_RE.test(last) || (values.length > order.length && resolveSheetToken(last))) {
+        record.target = cleanTargetName(resolveSheetToken(last) || last);
+        values.pop();
+      }
+      const docIndex = order.indexOf("证件号");
+      if (docIndex >= 0 && PASSPORT_VALID_RE.test(normalizeId(values[docIndex])) && !ID18_RE.test(normalizeId(values[docIndex]))) {
+        const dateIndex = values.findIndex(value => DATE_TOKEN_RE.test(value));
+        if (dateIndex >= 0 && (values.length > order.length || ["价格", "电话"].includes(order[dateIndex]))) {
+          values[docIndex] += " " + values[dateIndex];
+          values.splice(dateIndex, 1);
+        }
+      }
+      if (values.some(value => KV_RE.test(value) || EMPTY_KV_RE.test(value))) return { issue: "请统一使用带标签或按顺序排列的字段，或切换智能识别" };
+      if (values.length > order.length) return { issue: "字段过多，请核对选择的识别顺序" };
+      values.forEach((value, index) => {
+        if (!value) return;
+        const field = order[index];
+        if (field === "姓名" && /^\d+$/.test(value)) record.issue = "姓名位置出现数字，请检查字段顺序";
+        if (field === "姓名") record.name = normalizeName(value);
+        else if (field === "证件号") record.id_card = normalizeId(value);
+        else if (field === "电话") record.phone = normalizePhone(value);
+        else record.custom[field] = field === "价格" ? toHalfWidth(value) : value;
+      });
+      if (!record.name && !record.phone && !record.id_card) return { issue: "请提供姓名、证件号或电话中的至少一项" };
+      return record;
+    }
+
+    function parseByMode(text) {
+      const order = selectedOrder();
+      if (!order) return parseInputText(text);
+      if (!order.some(field => baseOrder.includes(field))) return [{ issue: "请先选择姓名、证件号或电话中的至少一项" }];
+      const records = [];
+      let vertical = [];
+      let labeled = [];
+      function finish() {
+        if (vertical.length) records.push(orderedRecord(vertical, order));
+        if (labeled.length) records.push(...parseInputText(labeled.join("\n")));
+        vertical = [];
+        labeled = [];
+      }
+      for (const raw of text.split(/\r\n|[;；\r\n]/)) {
+        const line = raw.replace(/^ +| +$/g, "");
+        if (!line || MD_SEP_RE.test(line)) {
+          finish();
+          continue;
+        }
+        const parts = splitLabels(line).split(/[,，、|\t]/).map(stripQuotes);
+        if (line.startsWith("|")) parts.shift();
+        if (line.endsWith("|")) parts.pop();
+        if (parts.every(value => KV_RE.test(value) || EMPTY_KV_RE.test(value))) {
+          if (vertical.length) finish();
+          labeled.push(line);
+          continue;
+        }
+        if (labeled.length) finish();
+        if (parts.length === 1 && order.length > 1 && !LATIN_NAME_RE.test(line)) {
+          parts.splice(0, 1, ...line.split(/\s+/).map(stripQuotes));
+        }
+        if (parts.length === 1 && order.length > 1) {
+          vertical.push(parts[0]);
+          if (vertical.length === order.length) finish();
+        } else {
+          finish();
+          records.push(orderedRecord(parts, order));
+        }
+      }
+      finish();
+      return records;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.sheets && Object.keys(parsed.sheets).length > 0) {
+          if (parsed && parsed.sheets && typeof parsed.sheets === "object") {
             for (const rows of Object.values(parsed.sheets)) {
               for (const row of rows) {
+                if (!row.custom || typeof row.custom !== "object") row.custom = {};
                 if (typeof row.location !== "string") {
                   const extras = row.extras || {};
                   const locKey = Object.keys(extras).find(k => LOCATION_ALIASES.has(normHeaderKey(k)) || k === "附加信息1");
                   row.location = locKey ? (extras[locKey] || "") : "";
                 }
+                if (row.location && !row.custom["上车位置"]) row.custom["上车位置"] = row.location;
                 if (typeof row.remark !== "string") {
                   const extras = row.extras || {};
                   row.remark = extras["备注"] || "";
                 }
+                if (row.remark && !row.custom["备注"]) row.custom["备注"] = row.remark;
               }
             }
-            if (!Array.isArray(parsed.exportHistory)) parsed.exportHistory = [];
+            const savedExtras = Array.isArray(parsed.tagPool)
+              ? parsed.tagPool.filter(t => !DEFAULT_TAG_POOL.includes(t))
+              : [];
+            parsed.tagPool = [...DEFAULT_TAG_POOL, ...savedExtras];
+            if (!parsed.sheetTags || typeof parsed.sheetTags !== "object") parsed.sheetTags = {};
+            if (typeof parsed.activeSheet !== "string") parsed.activeSheet = Object.keys(parsed.sheets)[0] || "";
             return parsed;
           }
         }
-      } catch (_) {}
-      return { activeSheet: "活动A", sheets: { "活动A": [] }, exportHistory: [] };
+      } catch (error) {
+        cacheError = "浏览器暂存读取失败。请检查站点存储权限并核对本地 Excel。";
+      }
+      return { activeSheet: "", sheets: {}, sheetTags: {}, tagPool: [...DEFAULT_TAG_POOL] };
     }
 
-    let state = loadState();
+    const state = loadState();
+    const unsaved = new Set((Array.isArray(state.unsaved) ? state.unsaved : []).filter(name => Array.isArray(state.sheets[name])));
+    if (SUPPORTS_FS_ACCESS) {
+      for (const name of unsaved) writeErrors.set(name, "上次修改尚未确认写入，请先下载副本再重新加载目录。");
+    }
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      state.unsaved = [...unsaved];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        cacheError = "";
+      } catch (error) {
+        cacheError = "浏览器暂存失败，请检查站点权限或可用空间。";
+      }
+      renderSaveStatus();
     }
 
-    function upsertRecords(records) {
-      let added = 0;
-      let merged = 0;
-      const touchedSheets = new Set();
+    function renderSaveStatus() {
+      const name = state.activeSheet;
+      const indicator = document.getElementById("saveIndicator");
+      const pending = pendingWrites.has(name);
+      const errors = [...writeErrors].map(([sheet, message]) => `「${sheet}」${message}`);
+      if (cacheError) errors.push(cacheError);
+      document.getElementById("saveWarning").hidden = !errors.length;
+      document.getElementById("saveMessage").textContent = errors.join(" · ");
+      document.getElementById("retrySaveBtn").hidden = !dirHandle || !writeErrors.has(name) || pending;
+      document.getElementById("downloadDraftBtn").hidden = !name || (!writeErrors.has(name) && !cacheError);
+      const undoButton = document.getElementById("undoBtn");
+      const history = undoStacks.get(name);
+      undoButton.disabled = !history?.length;
+      undoButton.title = history?.length ? `撤销${history[history.length - 1].label}（Ctrl / ⌘ + Z）` : "当前活动暂无可撤销的修改";
+      indicator.dataset.level = pending ? "busy" : writeErrors.has(name) ? "error" : dirHandle ? "ok" : "busy";
+      if (!name) indicator.textContent = "";
+      else if (pending) indicator.textContent = "正在保存…";
+      else if (writeErrors.has(name)) indicator.textContent = "保存失败";
+      else if (!dirHandle) indicator.textContent = cacheError ? "仅在当前页面" : "仅浏览器暂存";
+      else indicator.textContent = savedAt.has(name) ? `已保存 · ${savedAt.get(name)}` : "已从本地读取";
+    }
 
-      for (const rec of records) {
-        const sheetName = rec.target || state.activeSheet;
-        if (!state.sheets[sheetName]) state.sheets[sheetName] = [];
-        touchedSheets.add(sheetName);
-        const list = state.sheets[sheetName];
+    function rememberChange(name, label) {
+      const history = undoStacks.get(name) || [];
+      history.push({ label, rows: JSON.stringify(state.sheets[name] || []), tags: [...getActiveTags(name)] });
+      if (history.length > 20) history.shift();
+      undoStacks.set(name, history);
+      return history[history.length - 1];
+    }
 
-        let existing = null;
-        if (rec.id_card) {
-          existing = list.find(r => r.id_card && r.id_card === rec.id_card && r.name === rec.name);
-        } else if (rec.phone) {
-          existing = list.find(r => !r.id_card && r.phone === rec.phone && r.name === rec.name);
+    function undoChange() {
+      if (workspaceBusy) return;
+      const name = state.activeSheet;
+      const history = undoStacks.get(name);
+      const step = history?.[history.length - 1];
+      if (step?.move) return runWorkspaceAction(() => undoMove(step.move));
+      const previous = history?.pop();
+      if (!previous) return;
+      state.sheets[name] = JSON.parse(previous.rows);
+      state.sheetTags[name] = previous.tags;
+      for (const tag of previous.tags) {
+        if (!state.tagPool.includes(tag)) state.tagPool.push(tag);
+      }
+      clearTableFilters();
+      render();
+      queueDiskWrite(name);
+      showStatus(`已撤销${previous.label}`);
+    }
+
+    document.getElementById("undoBtn").onclick = undoChange;
+    document.addEventListener("keydown", event => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
+      if (event.target.closest?.("input, textarea, [contenteditable=true]") || document.querySelector(".modal-mask.open, .auth-gate.open, dialog[open]")) return;
+      event.preventDefault();
+      undoChange();
+    });
+    window.addEventListener("beforeunload", event => {
+      if (!workspaceBusy && !(SUPPORTS_FS_ACCESS && unsaved.size) && !(cacheError && !dirHandle)) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    function documentNumber(value) {
+      const normalized = normalizeId(value);
+      const [number, date] = normalized.split(/\s+/);
+      return date && DATE_TOKEN_RE.test(date) ? number : normalized;
+    }
+
+    function matchingPeople(rows, incoming) {
+      const name = normalizeName(incoming.name).toLowerCase();
+      const phone = normalizePhone(incoming.phone);
+      const number = documentNumber(incoming.id_card);
+      const byDocument = [];
+      const byPhone = [];
+      const byName = [];
+      for (const [index, row] of rows.entries()) {
+        const candidate = { row, index };
+        const oldNumber = documentNumber(row.id_card);
+        if (number && oldNumber) {
+          if (number === oldNumber) byDocument.push(candidate);
+          continue;
         }
+        const oldName = normalizeName(row.name).toLowerCase();
+        if (name && oldName && name !== oldName) continue;
+        if (phone && phone === normalizePhone(row.phone)) byPhone.push(candidate);
+        if (name && name === oldName) byName.push(candidate);
+      }
+      if (byDocument.length) return byDocument;
+      if (byPhone.length) return byPhone;
+      return byName;
+    }
 
-        if (existing) {
-          if (rec.name && !existing.name) existing.name = rec.name;
-          if (rec.phone) existing.phone = rec.phone;
-          if (rec.id_card && !existing.id_card) existing.id_card = rec.id_card;
-          if (rec.location) existing.location = rec.location;
-          if (rec.remark) existing.remark = rec.remark;
-          merged += 1;
-        } else {
-          list.push({
-            name: rec.name || "",
-            phone: rec.phone || "",
-            id_card: rec.id_card || "",
-            location: rec.location || "",
-            remark: rec.remark || ""
-          });
-          added += 1;
+    function mergePerson(row, incoming, fillOnly = false) {
+      const updated = { ...row, custom: { ...row.custom } };
+      const changes = [];
+      let fills = 0;
+      function assign(target, key, label, value) {
+        const old = target[key];
+        if (!value || value === old || (fillOnly && old)) return;
+        if (old) changes.push({ label, old, value });
+        else fills++;
+        target[key] = value;
+      }
+      if (normalizeName(row.name).toLowerCase() !== normalizeName(incoming.name).toLowerCase()) {
+        assign(updated, "name", "姓名", incoming.name);
+      }
+      if (normalizePhone(row.phone) !== normalizePhone(incoming.phone)) assign(updated, "phone", "电话", incoming.phone);
+      if (!row.id_card) assign(updated, "id_card", "证件号", incoming.id_card);
+      else if (incoming.id_card && documentNumber(row.id_card) === documentNumber(incoming.id_card)) {
+        const oldDate = normalizeId(row.id_card).split(" ")[1];
+        const newDate = normalizeId(incoming.id_card).split(" ")[1];
+        if (newDate && newDate !== oldDate && !(fillOnly && oldDate)) {
+          if (oldDate) changes.push({ label: "出生日期", old: oldDate, value: newDate });
+          else fills++;
+          updated.id_card = incoming.id_card;
         }
       }
-      saveState();
-      return { added, merged, touchedSheets: Array.from(touchedSheets) };
+      assign(updated, "checkIn", "签到", incoming.checkIn);
+      for (const [tag, value] of Object.entries(incoming.custom || {})) {
+        if (tag === "价格" && PRICE_VALID_RE.test(value) && PRICE_VALID_RE.test(updated.custom[tag]) && Number(value) === Number(updated.custom[tag])) continue;
+        assign(updated.custom, tag, tag, value);
+      }
+      return { updated, changes, fills };
     }
 
-    const FIXED_FIELDS = [
-      { key: "name", label: "姓名" },
-      { key: "phone", label: "手机号" },
-      { key: "id_card", label: "身份证号" },
-      { key: "location", label: "上车位置" },
-      { key: "remark", label: "备注" }
-    ];
+    function personSummary(row) {
+      const phone = normalizePhone(row.phone);
+      const number = documentNumber(row.id_card);
+      return [row.name, phone && "电话尾号 " + phone.slice(-4), number && "证件尾号 " + number.slice(-4)].filter(Boolean).join(" · ");
+    }
+
+    function choosePerson(sheet, incoming, candidates) {
+      const dialog = document.getElementById("personConflict");
+      const choice = document.getElementById("personChoice");
+      const details = document.getElementById("changeDetails");
+      const fill = document.getElementById("fillPerson");
+      const merge = document.getElementById("mergePerson");
+      const multiple = candidates.length > 1;
+      document.getElementById("conflictHeading").textContent = multiple ? "请选择要补充的人员" : "已有信息与本次录入不同";
+      const incomingFields = Object.entries(incoming.custom || {}).filter(([, value]) => value)
+        .map(([tag, value]) => `${tag} ${value}`);
+      document.getElementById("incomingSummary").textContent = [sheet, "本次录入 " + personSummary(incoming), ...incomingFields].join(" · ");
+      choice.innerHTML = "";
+      const addOption = (value, text) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        choice.appendChild(option);
+      };
+      if (multiple) addOption("", "请选择一条记录");
+      candidates.forEach(({ row, index }, position) => addOption(String(position), `第 ${index + 1} 行 · ${personSummary(row)}`));
+      choice.value = multiple ? "" : "0";
+      choice.onchange = () => {
+        const candidate = candidates[choice.value];
+        merge.disabled = !candidate;
+        fill.hidden = true;
+        if (!candidate) {
+          details.textContent = "匹配到多条记录，请核对姓名和号码尾号。";
+          return;
+        }
+        const { changes, fills } = mergePerson(candidate.row, incoming);
+        const lines = changes.map(change => `${change.label}　${change.old} → ${change.value}`);
+        if (fills) lines.push(`可补全 ${fills} 项空白信息`);
+        details.textContent = lines.join("\n") || "该记录已有相同信息。";
+        fill.hidden = !fills || !changes.length || changes.some(change => change.label === "姓名");
+        merge.textContent = changes.length ? "确认覆盖" : "确认合并";
+      };
+      choice.onchange();
+      return new Promise(resolve => {
+        const finish = action => {
+          dialog.close();
+          resolve({ action, candidate: candidates[choice.value] });
+        };
+        document.getElementById("skipPerson").onclick = () => finish("skip");
+        document.getElementById("addPerson").onclick = () => finish("new");
+        fill.onclick = () => finish("fill");
+        merge.onclick = () => finish("merge");
+        dialog.oncancel = event => {
+          event.preventDefault();
+          finish("skip");
+        };
+        dialog.showModal();
+      });
+    }
+
+    async function upsertRecords(records, imported = null) {
+      let added = 0;
+      let merged = 0;
+      let skipped = 0;
+      let unchanged = 0;
+      const newRows = new Map();
+      const drafts = new Map();
+      function draftFor(name) {
+        if (!drafts.has(name)) drafts.set(name, { rows: [...(state.sheets[name] || [])], tags: [...getActiveTags(name)], changed: false });
+        return drafts.get(name);
+      }
+      for (const incoming of records) {
+        const name = incoming.target || state.activeSheet;
+        const draft = draftFor(name);
+        const candidates = matchingPeople(draft.rows, incoming);
+        let candidate = candidates[0];
+        let action = "merge";
+        let proposal = candidate && mergePerson(candidate.row, incoming);
+        if (candidates.length > 1 || proposal?.changes.length) {
+          ({ action, candidate } = await choosePerson(name, incoming, candidates));
+          if (action === "skip") {
+            skipped++;
+            continue;
+          }
+          if (candidate) proposal = mergePerson(candidate.row, incoming, action === "fill");
+        }
+        if (!candidate || action === "new") {
+          draft.rows.push({
+            name: incoming.name || "", phone: incoming.phone || "", id_card: incoming.id_card || "",
+            checkIn: incoming.checkIn || "", custom: { ...incoming.custom }
+          });
+          newRows.set(name, draft.rows.length - 1);
+          added++;
+        } else {
+          const { updated, changes, fills } = proposal;
+          if (!fills && !changes.length) {
+            unchanged++;
+            continue;
+          }
+          draft.rows[candidate.index] = updated;
+          merged++;
+        }
+        draft.changed = true;
+        if (!imported) {
+          for (const [tag, value] of Object.entries(incoming.custom || {})) {
+            if (value && !draft.tags.includes(tag)) draft.tags.push(tag);
+          }
+        }
+      }
+      if (imported && !records.length) draftFor(imported.name).changed = true;
+      const touchedSheets = [];
+      for (const [name, draft] of drafts) {
+        if (!draft.changed) continue;
+        rememberChange(name, imported ? "导入 Excel" : "批量录入");
+        state.sheets[name] = draft.rows;
+        const tags = [...new Set([...draft.tags, ...(imported?.detectedTags || [])])];
+        state.sheetTags[name] = tags;
+        state.tagPool = [...new Set([...state.tagPool, ...tags, ...(imported?.availableTags || [])])];
+        if (tags.includes("性别")) autoFillGenderForSheet(name);
+        touchedSheets.push(name);
+      }
+      if (touchedSheets.length === 1) state.activeSheet = touchedSheets[0];
+      const addedIndex = newRows.get(state.activeSheet);
+      if (addedIndex !== undefined) clearTableFilters();
+      render();
+      if (addedIndex !== undefined) locateRow(addedIndex);
+      const results = await Promise.all(touchedSheets.map(queueDiskWrite));
+      const counts = [`新增 ${added} 条`, `补充或更新 ${merged} 条`];
+      if (unchanged) counts.push(`重复 ${unchanged} 条`);
+      if (skipped) counts.push(`跳过 ${skipped} 条`);
+      if (results.length) counts.push(!dirHandle ? "仅在浏览器中编辑" : results.every(Boolean) ? "已保存并核对" : "请查看名单上方的保存状态");
+      return [...touchedSheets, ...counts].join(" · ");
+    }
+
+    function getActiveTags(sheetName) {
+      if (!state.sheetTags || typeof state.sheetTags !== "object") state.sheetTags = {};
+      if (!Array.isArray(state.sheetTags[sheetName])) state.sheetTags[sheetName] = [];
+      return state.sheetTags[sheetName];
+    }
+
+    function getVisibleFields(sheetName) {
+      const base = [
+        { key: "name", label: "姓名" },
+        { key: "id_card", label: "身份证/护照号" },
+        { key: "phone", label: "手机号" }
+      ];
+      for (const tag of getActiveTags(sheetName)) {
+        base.push({ key: `custom:${tag}`, label: tag, isCustom: true, tagName: tag });
+      }
+      return base;
+    }
+
+    function getCellVal(row, field) {
+      if (field.isCustom) return (row.custom && row.custom[field.tagName]) || "";
+      return row[field.key] || "";
+    }
+
+    function setCellVal(row, field, val) {
+      if (field.isCustom) {
+        if (!row.custom || typeof row.custom !== "object") row.custom = {};
+        row.custom[field.tagName] = val;
+      } else {
+        row[field.key] = val;
+      }
+    }
 
     // --- Zero-dependency Pure JS OOXML .xlsx Exporter (Forced Text @ Format) ---
     const CRC_TABLE = (() => {
@@ -722,6 +1570,704 @@
       let crc = 0xFFFFFFFF;
       for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
       return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function hashPasscode(code) {
+      const enc = new TextEncoder();
+      const h1 = crc32(enc.encode("ylhw_salt_1::" + code)).toString(16).padStart(8, "0");
+      const h2 = crc32(enc.encode(code + "::ylhw_salt_2")).toString(16).padStart(8, "0");
+      return h1 + h2;
+    }
+
+    // --- Zero-dependency Pure JS .xlsx Reader (Supports Excel / WPS / Numbers DEFLATE & STORED) ---
+    function colLettersToIdx(letters) {
+      let res = 0;
+      for (const ch of String(letters || "").toUpperCase()) {
+        res = res * 26 + (ch.charCodeAt(0) - 64);
+      }
+      return res;
+    }
+
+    async function inflateRawBytes(compressedBytes) {
+      if (typeof DecompressionStream !== "function") {
+        throw new Error("当前浏览器不支持解压压缩型 .xlsx，请使用最新版 Chrome 或 Edge");
+      }
+      const stream = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      const buf = await new Response(stream).arrayBuffer();
+      return new Uint8Array(buf);
+    }
+
+    async function unzipEntries(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let eocdOffset = -1;
+      const minSearch = Math.max(0, bytes.length - 65557);
+      for (let i = bytes.length - 22; i >= minSearch; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          eocdOffset = i;
+          break;
+        }
+      }
+      if (eocdOffset === -1) throw new Error("不是有效的 .xlsx 文件");
+
+      const cdCount = view.getUint16(eocdOffset + 10, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const decoder = new TextDecoder("utf-8");
+      const files = new Map();
+      let pos = cdOffset;
+
+      for (let i = 0; i < cdCount; i++) {
+        if (view.getUint32(pos, true) !== 0x02014b50) throw new Error("Excel 文件目录损坏");
+        const expectedCrc = view.getUint32(pos + 16, true);
+        const method = view.getUint16(pos + 10, true);
+        const compSize = view.getUint32(pos + 20, true);
+        const nameLen = view.getUint16(pos + 28, true);
+        const extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true);
+        const localOffset = view.getUint32(pos + 42, true);
+        const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+        pos += 46 + nameLen + extraLen + commentLen;
+
+        if (name.endsWith("/")) continue;
+        const localNameLen = view.getUint16(localOffset + 26, true);
+        const localExtraLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+        const rawSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+        if (method === 0) {
+          files.set(name, rawSlice);
+        } else if (method === 8) {
+          files.set(name, await inflateRawBytes(rawSlice));
+        } else {
+          throw new Error("Excel 压缩格式不受支持");
+        }
+        if (crc32(files.get(name)) !== expectedCrc) throw new Error("Excel 文件内容校验失败");
+      }
+      return files;
+    }
+
+    function parseXmlDoc(uint8Bytes) {
+      const text = new TextDecoder("utf-8").decode(uint8Bytes);
+      const doc = new DOMParser().parseFromString(text, "application/xml");
+      if (doc.getElementsByTagName("parsererror").length) throw new Error("Excel 内容解析失败");
+      return doc;
+    }
+
+    async function readXlsxToRecords(arrayBuffer) {
+      const files = await unzipEntries(arrayBuffer);
+      if (!files.has("xl/workbook.xml") || !files.has("xl/_rels/workbook.xml.rels")) throw new Error("缺少工作簿信息");
+      const sharedStrings = [];
+      if (files.has("xl/sharedStrings.xml")) {
+        const ssDoc = parseXmlDoc(files.get("xl/sharedStrings.xml"));
+        for (const si of Array.from(ssDoc.getElementsByTagName("si"))) {
+          const parts = Array.from(si.getElementsByTagName("t")).map(t => t.textContent || "");
+          sharedStrings.push(parts.join(""));
+        }
+      }
+
+      let sheetTarget = "xl/worksheets/sheet1.xml";
+      if (files.has("xl/workbook.xml") && files.has("xl/_rels/workbook.xml.rels")) {
+        const wbDoc = parseXmlDoc(files.get("xl/workbook.xml"));
+        const relsDoc = parseXmlDoc(files.get("xl/_rels/workbook.xml.rels"));
+        const relMap = new Map();
+        for (const rel of Array.from(relsDoc.getElementsByTagName("Relationship"))) {
+          relMap.set(rel.getAttribute("Id"), (rel.getAttribute("Target") || "").replace(/^\/+/, ""));
+        }
+        const sheets = wbDoc.getElementsByTagName("sheet");
+        if (sheets.length !== 1) throw new Error("请将需要维护的名单单独另存为单工作表文件");
+        const firstSheet = sheets[0];
+        if (firstSheet) {
+          const rid = firstSheet.getAttribute("r:id") || firstSheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+          if (rid && relMap.has(rid)) {
+            const target = relMap.get(rid);
+            sheetTarget = target.startsWith("xl/") ? target : `xl/${target}`;
+          }
+        }
+      }
+      if (!files.has(sheetTarget)) throw new Error("工作表缺失");
+
+      const wsDoc = parseXmlDoc(files.get(sheetTarget));
+      if (wsDoc.getElementsByTagName("f").length) throw new Error("含公式，请先将名单粘贴为值并另存");
+      const hiddenRanges = Array.from(wsDoc.getElementsByTagName("col"))
+        .filter(column => ["1", "true"].includes(column.getAttribute("hidden")))
+        .map(column => [Number(column.getAttribute("min")), Number(column.getAttribute("max"))]);
+      const rawRows = [];
+      for (const rowNode of Array.from(wsDoc.getElementsByTagName("row"))) {
+        const cellMap = new Map();
+        let maxCol = 0;
+        for (const cellNode of Array.from(rowNode.getElementsByTagName("c"))) {
+          const ref = cellNode.getAttribute("r") || "";
+          const colMatch = ref.match(/^([A-Za-z]+)/);
+          const colIdx = colMatch ? colLettersToIdx(colMatch[1]) : (maxCol + 1);
+          if (colIdx > 16384 || cellMap.has(colIdx)) throw new Error("列索引异常");
+          if (colIdx > maxCol) maxCol = colIdx;
+          const cellType = cellNode.getAttribute("t") || "";
+          let val = "";
+          if (cellType === "s") {
+            const vNode = cellNode.getElementsByTagName("v")[0];
+            if (vNode && vNode.textContent) {
+              const sIdx = Number(vNode.textContent);
+              if (sharedStrings[sIdx] === undefined) throw new Error("共享字符串缺失");
+              val = sharedStrings[sIdx];
+            }
+          } else if (cellType === "inlineStr") {
+            const isNode = cellNode.getElementsByTagName("is")[0];
+            if (isNode) {
+              val = Array.from(isNode.getElementsByTagName("t")).map(t => t.textContent || "").join("");
+            }
+          } else {
+            const vNode = cellNode.getElementsByTagName("v")[0];
+            if (vNode && vNode.textContent != null) val = vNode.textContent;
+          }
+          cellMap.set(colIdx, cleanText(val));
+        }
+        const arr = [];
+        for (let c = 1; c <= maxCol; c++) arr.push(cellMap.get(c) || "");
+        if (arr.some(Boolean)) rawRows.push(arr);
+      }
+      if (!rawRows.length) throw new Error("未找到表头");
+
+      // Locate header row (handles row 1 merged title + row 2 header, or row 1 header directly)
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(rawRows.length, 5); i++) {
+        const matched = rawRows[i].filter(cell => {
+          const nk = normHeaderKey(cell);
+          return NAME_ALIASES.has(nk) || PHONE_ALIASES.has(nk) || ID_ALIASES.has(nk) || nk === "签到";
+        }).length;
+        if (matched >= 2) {
+          headerIdx = i;
+          break;
+        }
+      }
+      if (headerIdx === -1) throw new Error("无法识别名单表头");
+
+      const headers = rawRows[headerIdx];
+      const colMap = { name: -1, phone: -1, id_card: -1 };
+      const extraCols = [];
+      const labels = new Set();
+      const checkIn = headers.findIndex(label => normHeaderKey(label) === "签到");
+      headers.forEach((h, idx) => {
+        const nk = normHeaderKey(h);
+        const label = cleanText(h);
+        if (!label) return;
+        if (labels.has(label) || label === "__proto__") throw new Error("存在重复或无效列名");
+        labels.add(label);
+        if (nk === "签到") return;
+        if (colMap.name === -1 && NAME_ALIASES.has(nk)) colMap.name = idx;
+        else if (colMap.phone === -1 && PHONE_ALIASES.has(nk)) colMap.phone = idx;
+        else if (colMap.id_card === -1 && ID_ALIASES.has(nk)) colMap.id_card = idx;
+        else extraCols.push({ label, idx });
+      });
+
+      const records = [];
+      for (let r = headerIdx + 1; r < rawRows.length; r++) {
+        const row = rawRows[r];
+        if (row.some((value, index) => value && !headers[index])) throw new Error("存在没有表头的数据列");
+        const custom = {};
+        for (const ec of extraCols) {
+          const v = cleanText(row[ec.idx] || "");
+          if (v) custom[ec.label] = v;
+        }
+        const rec = {
+          name: row[colMap.name] || "",
+          phone: row[colMap.phone] || "",
+          id_card: row[colMap.id_card] || "",
+          checkIn: row[checkIn] || "",
+          custom
+        };
+        if (rec.name || rec.phone || rec.id_card || rec.checkIn || Object.keys(custom).length > 0) {
+          records.push(rec);
+        }
+      }
+      const detectedTags = extraCols
+        .filter(column => !hiddenRanges.some(([first, last]) => first <= column.idx + 1 && column.idx + 1 <= last))
+        .map(column => column.label)
+        .filter(label => label !== "备注" || records.some(record => record.custom["备注"]));
+      const availableTags = extraCols.map(column => column.label).filter(label => label !== "备注" || detectedTags.includes(label));
+      return { records, detectedTags, availableTags };
+    }
+
+    // --- IndexedDB Handle Persistence + Real Local Folder Sync ---
+    function openHandleDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveDirHandleToIdb(handle) {
+      try {
+        const db = await openHandleDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(handle, IDB_DIR_KEY);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+    }
+
+    async function loadDirHandleFromIdb() {
+      try {
+        const db = await openHandleDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(IDB_DIR_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function buildSheetXlsxBytes(sheetName, rows, title = sheetName) {
+      const columns = getActiveTags(sheetName).filter(tag => tag !== "备注");
+      const hidden = new Set();
+      for (const row of rows) {
+        for (const [tag, value] of Object.entries(row.custom || {})) {
+          if (tag !== "备注" && value && !columns.includes(tag)) hidden.add(tag);
+        }
+      }
+      columns.push(...hidden);
+      const headers = ["签到", "姓名", "身份证/护照号", "手机号", ...columns, "备注"];
+      const matrix = rows.map(row => [
+        row.checkIn || "", row.name || "", row.id_card || "", row.phone || "",
+        ...columns.map(tag => row.custom?.[tag] || ""), row.custom?.["备注"] || ""
+      ]);
+      if (headers.length > 16384 || rows.length > 1048574 || matrix.some(row => row.some(value => value.length > 32767))) {
+        throw new Error("数据超过 Excel 的行、列或单元格长度限制，请拆分后保存。");
+      }
+      return buildXlsxBytes("用户信息汇总", headers, matrix, title, hidden);
+    }
+
+    function validActivityName(name) {
+      return name && !(name in Object.prototype) && !name.startsWith("归档-") && !name.startsWith("~$") && !/\.bak$/i.test(name);
+    }
+
+    async function findFile(folder, fileName) {
+      try {
+        return await folder.getFileHandle(fileName);
+      } catch (error) {
+        if (error.name === "NotFoundError") return null;
+        throw error;
+      }
+    }
+
+    async function readVersion(handle) {
+      const file = await handle.getFile();
+      return { handle, fileName: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
+    }
+
+    function equalBytes(left, right) {
+      return left.length === right.length && left.every((value, index) => value === right[index]);
+    }
+
+    async function checkVersion(folder, version) {
+      const current = await findFile(folder, version.fileName);
+      if (!current || !(await current.isSameEntry(version.handle)) || !equalBytes((await readVersion(current)).bytes, version.bytes)) {
+        throw new Error(`${version.fileName} 已被外部修改、移走或删除。请先下载当前副本，再刷新目录核对。`);
+      }
+    }
+
+    async function writeVerified(folder, fileName, bytes, previous, activityName) {
+      let version = previous;
+      if (!version) {
+        if (await findFile(folder, fileName)) throw new Error(`${fileName} 已存在，请核对原文件或另取名称。`);
+        const handle = await folder.getFileHandle(fileName, { create: true });
+        version = await readVersion(handle);
+        if (version.bytes.length) throw new Error(`${fileName} 已有数据，已停止写入。`);
+        if (activityName) diskVersions.set(activityName, version);
+      }
+      await checkVersion(folder, version);
+      const stream = await version.handle.createWritable({ mode: "exclusive" });
+      try {
+        await stream.write(bytes);
+        await checkVersion(folder, version);
+        await stream.close();
+      } catch (error) {
+        try { await stream.abort(); } catch {}
+        throw error;
+      }
+      const written = await readVersion(version.handle);
+      if (!equalBytes(written.bytes, bytes)) throw new Error(`${fileName} 写入后核对失败，请检查磁盘文件。`);
+      return written;
+    }
+
+    function withFileLock(action) {
+      return navigator.locks?.request ? navigator.locks.request("activity-excel-write", action) : action();
+    }
+
+    function queueDiskWrite(name) {
+      const folder = dirHandle;
+      if (!folder) {
+        if (SUPPORTS_FS_ACCESS) {
+          unsaved.add(name);
+          writeErrors.set(name, "目录尚未连接，修改仅在页面中。请下载当前副本后再重新加载目录。");
+        }
+        saveState();
+        return Promise.resolve(false);
+      }
+      const revision = Symbol(name);
+      pendingWrites.set(name, revision);
+      unsaved.add(name);
+      saveState();
+      const save = async () => {
+        if (pendingWrites.get(name) !== revision) return false;
+        try {
+          const bytes = buildSheetXlsxBytes(name, state.sheets[name]);
+          const previous = diskVersions.get(name);
+          const fileName = previous?.fileName || name + ".xlsx";
+          const written = await withFileLock(() => writeVerified(folder, fileName, bytes, previous, name));
+          diskVersions.set(name, written);
+          if (pendingWrites.get(name) !== revision) return false;
+          savedAt.set(name, formatDateTime(new Date()).slice(-8));
+          writeErrors.delete(name);
+          unsaved.delete(name);
+          return true;
+        } catch (error) {
+          writeErrors.set(name, `保存失败。${error.message} 请检查权限和文件占用。`);
+          return false;
+        } finally {
+          if (pendingWrites.get(name) === revision) pendingWrites.delete(name);
+          saveState();
+        }
+      };
+      diskSyncQueue = diskSyncQueue.then(save, save);
+      return diskSyncQueue;
+    }
+
+    async function runWorkspaceAction(action) {
+      if (workspaceBusy) return;
+      workspaceBusy = true;
+      const app = document.getElementById("appContainer");
+      app.inert = true;
+      try {
+        await diskSyncQueue;
+        await action();
+      } catch (error) {
+        if (error.name !== "AbortError") showStatus(error.message, true);
+      } finally {
+        workspaceBusy = false;
+        app.inert = false;
+        renderSaveStatus();
+      }
+    }
+
+    async function requireWriteAccess(folder) {
+      if (!await ensureDirWritePermission(folder)) throw new Error("无法写入该目录，请重新授权后重试。");
+    }
+
+    document.getElementById("retrySaveBtn").onclick = () => runWorkspaceAction(async () => {
+      await requireWriteAccess(dirHandle);
+      if (await queueDiskWrite(state.activeSheet)) showStatus("已重新保存并核对文件。");
+    });
+    document.getElementById("downloadDraftBtn").onclick = () => {
+      const name = state.activeSheet;
+      triggerXlsxDownload(name, state.sheets[name], name + "-待核对.xlsx");
+    };
+
+    async function nextFileName(folder, makeName) {
+      const names = new Set(Object.keys(state.sheets).map(name => (name + ".xlsx").toLowerCase()));
+      for (let number = 1; ; number++) {
+        const candidate = makeName(number);
+        if (!names.has(candidate.toLowerCase()) && !await findFile(folder, candidate)) return candidate;
+      }
+    }
+
+    async function createArchiveFile(folder, name, datePrefix, bytes) {
+      const save = async (target, prefix) => {
+        const fileName = await nextFileName(target, number => {
+          const suffix = number === 1 ? "" : "~" + number;
+          return prefix + datePrefix + suffix + "-" + name + ".xlsx";
+        });
+        const archived = await writeVerified(target, fileName, bytes);
+        return { target, archived, path: (prefix ? "" : "导出归档/") + fileName };
+      };
+      try {
+        const directory = await folder.getDirectoryHandle("导出归档", { create: true });
+        return await save(directory, "");
+      } catch (error) {
+        if (!["NotAllowedError", "SecurityError", "NotSupportedError", "TypeError", "TypeMismatchError"].includes(error.name)) throw error;
+        return save(folder, "归档-");
+      }
+    }
+
+    async function archiveSheet(name, folder, datePrefix) {
+      const source = diskVersions.get(name);
+      if (source && folder !== dirHandle) throw new Error("目录已更换，请重新核对活动来源。");
+      if (source && unsaved.has(name)) throw new Error("本次编辑尚未写入，请先重试保存。");
+      const bytes = source ? source.bytes : buildSheetXlsxBytes(name, state.sheets[name]);
+      const downloadInstead = () => {
+        downloadBytes(bytes, datePrefix + "-" + name + ".xlsx");
+        showStatus("目录写入受限，已发起下载。工作区已保留，请在下载目录核对文件。", true);
+      };
+      if (!await ensureDirWritePermission(folder)) return downloadInstead();
+      if (source) await checkVersion(folder, source);
+      const parsed = await readXlsxToRecords(bytes.buffer);
+      if (parsed.records.length !== state.sheets[name].length) throw new Error("归档前核对行数失败，请核对当前表。");
+      let destination;
+      try {
+        destination = await createArchiveFile(folder, name, datePrefix, bytes);
+      } catch (error) {
+        if (["NotAllowedError", "SecurityError", "NotSupportedError"].includes(error.name)) return downloadInstead();
+        throw error;
+      }
+      const { target, archived, path } = destination;
+      await readXlsxToRecords(archived.bytes.buffer);
+      if (source) {
+        try {
+          await checkVersion(target, archived);
+          await checkVersion(folder, source);
+          await folder.removeEntry(source.fileName);
+        } catch (error) {
+          await loadArchiveListFromDisk();
+          throw new Error(`已写入 ${path}，工作区清理中止。${error.message}`);
+        }
+      }
+      removeSheetFromState(name);
+      render();
+      await loadArchiveListFromDisk();
+      showStatus(`已归档至 ${path}，共 ${parsed.records.length} 条。`);
+    }
+
+    async function restoreArchive(item) {
+      const folder = dirHandle;
+      await requireWriteAccess(folder);
+      const archiveDir = item.folderName ? await folder.getDirectoryHandle(item.folderName) : folder;
+      const source = await readVersion(item.handle);
+      const parsed = await readXlsxToRecords(source.bytes.buffer);
+      const base = validActivityName(item.sheetName) ? item.sheetName : "恢复活动";
+      const fileName = await nextFileName(folder, number => number === 1 ? base + ".xlsx" : `${base}_${number}.xlsx`);
+      const name = fileName.slice(0, -5);
+      const restored = await writeVerified(folder, fileName, source.bytes);
+      const verified = await readXlsxToRecords(restored.bytes.buffer);
+      if (verified.records.length !== parsed.records.length) throw new Error("恢复后记录数不一致，已保留归档。");
+      await checkVersion(folder, restored);
+      diskVersions.set(name, restored);
+      state.sheets[name] = verified.records;
+      state.sheetTags[name] = verified.detectedTags;
+      state.tagPool = [...new Set([...state.tagPool, ...verified.availableTags])];
+      state.activeSheet = name;
+      savedAt.set(name, formatDateTime(new Date()).slice(-8));
+      activitySearch.value = "";
+      switchView(false);
+      saveState();
+      render();
+      try {
+        await checkVersion(archiveDir, source);
+        await archiveDir.removeEntry(item.fileName);
+      } catch (error) {
+        throw new Error(`已恢复 ${fileName}，旧归档清理失败。${error.message}`);
+      } finally {
+        await loadArchiveListFromDisk();
+      }
+      showStatus(`已将「${name}」恢复到工作区，共 ${verified.records.length} 条。`);
+    }
+
+    async function ensureDirWritePermission(handle) {
+      if (!handle) return false;
+      try {
+        let perm = await handle.queryPermission({ mode: "readwrite" });
+        if (perm !== "granted") {
+          perm = await handle.requestPermission({ mode: "readwrite" });
+        }
+        return perm === "granted";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function loadArchiveListFromDisk() {
+      archiveFiles = [];
+      if (!dirHandle) {
+        renderArchiveList();
+        return;
+      }
+      try {
+        for await (const [entryName, entryHandle] of dirHandle.entries()) {
+          if (entryHandle.kind !== "file") continue;
+          if (!entryName.startsWith("归档-") || !entryName.toLowerCase().endsWith(".xlsx")) continue;
+          try {
+            const file = await entryHandle.getFile();
+            archiveFiles.push({
+              folderName: "",
+              fileName: entryName,
+              sheetName: archiveActivityName(entryName.slice(3)),
+              lastModified: file.lastModified,
+              handle: entryHandle
+            });
+          } catch (_) {}
+        }
+      } catch (_) {}
+      for (const folderName of ["导出归档", "_导出归档"]) {
+        try {
+          const archiveDir = await dirHandle.getDirectoryHandle(folderName, { create: false });
+          for await (const [entryName, entryHandle] of archiveDir.entries()) {
+            if (entryHandle.kind !== "file") continue;
+            if (!entryName.toLowerCase().endsWith(".xlsx") || entryName.startsWith("~$")) continue;
+            try {
+              const file = await entryHandle.getFile();
+              archiveFiles.push({
+                folderName,
+                fileName: entryName,
+                sheetName: archiveActivityName(entryName),
+                lastModified: file.lastModified,
+                handle: entryHandle
+              });
+            } catch (_) {}
+          }
+        } catch (_) {}
+      }
+      archiveFiles.sort((a, b) => b.lastModified - a.lastModified);
+      renderArchiveList();
+    }
+
+    function archiveActivityName(fileName) {
+      return cleanTargetName(fileName.replace(/^\d{8}(?:~\d+)?-/, ""));
+    }
+
+    function removeSheetFromState(targetName) {
+      diskVersions.delete(targetName);
+      savedAt.delete(targetName);
+      undoStacks.delete(targetName);
+      writeErrors.delete(targetName);
+      unsaved.delete(targetName);
+      const deletedTags = (state.sheetTags && state.sheetTags[targetName]) ? [...state.sheetTags[targetName]] : [];
+      delete state.sheets[targetName];
+      if (state.sheetTags) delete state.sheetTags[targetName];
+      if (deletedTags.length && Array.isArray(state.tagPool)) {
+        const stillUsed = new Set();
+        for (const tagList of Object.values(state.sheetTags || {})) {
+          for (const t of (tagList || [])) stillUsed.add(t);
+        }
+        state.tagPool = state.tagPool.filter(t =>
+          DEFAULT_TAG_POOL.includes(t) || !deletedTags.includes(t) || stillUsed.has(t)
+        );
+      }
+      state.activeSheet = Object.keys(state.sheets)[0] || "";
+      if (!state.activeSheet) toggleTableFullscreen(false);
+      saveState();
+    }
+
+    function renderArchiveList() {
+      document.getElementById("archiveListTitle").textContent = `归档记录 · ${archiveFiles.length} 份`;
+      document.getElementById("archiveCount").textContent = archiveFiles.length;
+      const container = document.getElementById("archiveListContainer");
+      if (!dirHandle) {
+        container.innerHTML = '<div class="empty">绑定本地文件夹后可查看和恢复归档文件</div>';
+        return;
+      }
+      if (!archiveFiles.length) {
+        container.innerHTML = '<div class="empty">暂无归档文件</div>';
+        return;
+      }
+      let html = `<table><thead><tr><th>#</th><th>归档文件名</th><th>活动名称</th><th>归档时间</th><th>操作</th></tr></thead><tbody>`;
+      archiveFiles.forEach((item, idx) => {
+        const timeStr = formatDateTime(new Date(item.lastModified));
+        html += `<tr>` +
+          `<td>${idx + 1}</td>` +
+          `<td>${xmlEscape(item.fileName)}</td>` +
+          `<td>${xmlEscape(item.sheetName)}</td>` +
+          `<td>${xmlEscape(timeStr)}</td>` +
+          `<td style="display:flex; gap:6px;">` +
+            `<button class="arch-restore-btn" data-idx="${idx}" style="padding:3px 8px; font-size:12px;">恢复到工作区</button>` +
+          `</td></tr>`;
+      });
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+
+      container.querySelectorAll(".arch-restore-btn").forEach(btn => {
+        btn.onclick = () => {
+          const item = archiveFiles[Number(btn.getAttribute("data-idx"))];
+          if (item && dirHandle) return runWorkspaceAction(() => withFileLock(() => restoreArchive(item)));
+        };
+      });
+    }
+
+    async function loadFolderIntoState(handle) {
+      if (unsaved.size && !confirm(`「${[...unsaved].join("、")}」仍有未写入的修改。建议取消并下载副本。确认放弃这些修改并从所选目录重新加载吗？`)) return false;
+      await requireWriteAccess(handle);
+      const versions = new Map();
+      const loadedSheets = {};
+      const loadedSheetTags = {};
+      const skipped = [];
+      const tags = new Set(state.tagPool);
+      for await (const [entryName, entryHandle] of handle.entries()) {
+        if (entryHandle.kind !== "file") continue;
+        if (!entryName.toLowerCase().endsWith(".xlsx")) continue;
+        if (entryName.startsWith("~$") || entryName.startsWith("归档-") || entryName.toLowerCase().endsWith(".bak.xlsx")) continue;
+        const sheetName = entryName.replace(/\.xlsx$/i, "");
+        try {
+          if (!validActivityName(sheetName)) throw new Error("活动名称无效");
+          const version = await readVersion(entryHandle);
+          const parsed = await readXlsxToRecords(version.bytes.buffer);
+          loadedSheets[sheetName] = parsed.records;
+          loadedSheetTags[sheetName] = parsed.detectedTags;
+          versions.set(sheetName, version);
+          for (const tag of parsed.availableTags) tags.add(tag);
+        } catch (error) {
+          skipped.push(`${entryName}（${error.message}）`);
+        }
+      }
+      const warning = document.getElementById("folderWarnings");
+      warning.hidden = !skipped.length;
+      warning.textContent = skipped.length ? "已跳过以下文件并保留原件：" + skipped.join("、") : "";
+      dirHandle = handle;
+      savedDirHandle = handle;
+      diskVersions = versions;
+      writeErrors.clear();
+      unsaved.clear();
+      savedAt.clear();
+      undoStacks.clear();
+      state.tagPool = [...tags];
+      state.sheets = loadedSheets;
+      state.sheetTags = loadedSheetTags;
+      if (!state.sheets[state.activeSheet]) {
+        state.activeSheet = Object.keys(state.sheets)[0] || "";
+      }
+      saveState();
+      updateFolderUi();
+      render();
+      await saveDirHandleToIdb(handle);
+      await loadArchiveListFromDisk();
+      return true;
+    }
+
+    function updateFolderUi() {
+      const badge = document.getElementById("storageBadge");
+      const hint = document.getElementById("folderStatusHint");
+      const reconnectBtn = document.getElementById("reconnectFolderBtn");
+      const refreshBtn = document.getElementById("refreshFolderBtn");
+      const bindBtn = document.getElementById("bindFolderBtn");
+      document.getElementById("folderName").textContent = dirHandle?.name || "工作目录";
+      document.getElementById("welcomeText").textContent = dirHandle ? "工作目录已连接，可以创建新活动或导入 Excel 名单。" : SUPPORTS_FS_ACCESS ? "连接工作目录打开已有名单，或新建活动开始录入。" : "当前浏览器使用临时模式。新建活动后，请用归档活动下载名单。";
+      if (dirHandle) {
+        badge.textContent = "已连接本地文件夹";
+        hint.textContent = `当前目录为「${dirHandle.name}」。在 Excel 或 WPS 中编辑文件后，请先刷新目录。`;
+        bindBtn.textContent = "更换文件夹";
+        reconnectBtn.style.display = "none";
+        refreshBtn.style.display = "inline-block";
+      } else if (!SUPPORTS_FS_ACCESS) {
+        badge.textContent = "临时模式 · 手动下载";
+        hint.textContent = "当前浏览器可导入 Excel，点击「归档活动」下载文件。自动保存请使用桌面版 Chrome 或 Edge。";
+        bindBtn.style.display = "none";
+        reconnectBtn.style.display = "none";
+        refreshBtn.style.display = "none";
+      } else {
+        badge.textContent = "点击绑定文件夹";
+        hint.textContent = "选择活动专用文件夹，连接后将自动保存名单。";
+        reconnectBtn.style.display = savedDirHandle ? "inline-block" : "none";
+        if (savedDirHandle) {
+          reconnectBtn.textContent = `一键恢复「${savedDirHandle.name}/」`;
+        }
+        refreshBtn.style.display = "none";
+      }
     }
 
     function buildZip(entries) {
@@ -812,14 +2358,17 @@
       return w;
     }
 
-    function buildXlsxBytes(sheetName, headers, dataRows, titleText) {
+    function buildXlsxBytes(sheetName, headers, dataRows, titleText, hidden = new Set()) {
       const widths = headers.map(h => Math.max(displayWidth(h) + 4, 14));
       for (const row of dataRows) {
         row.forEach((v, idx) => {
           if (idx < widths.length) widths[idx] = Math.min(Math.max(widths[idx], displayWidth(v) + 3), 48);
         });
       }
-      const colsXml = widths.map((w, idx) => `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`).join("");
+      const colsXml = widths.map((width, index) => {
+        const visibility = hidden.has(headers[index]) ? ' hidden="1"' : "";
+        return `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"${visibility}/>`;
+      }).join("");
       const lastCol = colLetters(headers.length);
       const titleRowCells = headers.map((_h, cIdx) => {
         const ref = `${colLetters(cIdx + 1)}1`;
@@ -859,7 +2408,7 @@
         `<cellXfs count="4">` +
         `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
         `<xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1"><alignment horizontal="left" vertical="center"/></xf>` +
-        `<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyNumberFormat="1"><alignment horizontal="left" vertical="center"/></xf>` +
+        `<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>` +
         `<xf numFmtId="49" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
         `</cellXfs></styleSheet>`;
 
@@ -887,10 +2436,17 @@
     }
 
     // --- UI Rendering ---
-    function showStatus(msg) {
+    let statusTimer = null;
+    function showStatus(msg, persistent = false) {
       const box = document.getElementById("statusBox");
       document.getElementById("statusText").textContent = msg;
       box.style.display = "flex";
+      if (statusTimer) clearTimeout(statusTimer);
+      if (persistent) return;
+      statusTimer = setTimeout(() => {
+        box.style.display = "none";
+        statusTimer = null;
+      }, 5000);
     }
 
     function formatDateTime(date) {
@@ -899,16 +2455,10 @@
     }
 
     function triggerXlsxDownload(sheetName, rows, fileName) {
-      const exportCols = ["签到", "姓名", "手机号", "身份证号", "上车位置", "备注"];
-      const matrix = rows.map(row => [
-        "",
-        row.name || "",
-        row.phone || "",
-        row.id_card || "",
-        row.location || "",
-        row.remark || ""
-      ]);
-      const bytes = buildXlsxBytes("用户信息汇总", exportCols, matrix, sheetName);
+      downloadBytes(buildSheetXlsxBytes(sheetName, rows), fileName);
+    }
+
+    function downloadBytes(bytes, fileName) {
       const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -920,181 +2470,1108 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function renderHistory() {
-      const list = state.exportHistory || [];
-      document.getElementById("historyTitle").textContent = `4. 导出历史记录（共 ${list.length} 条）`;
-      const container = document.getElementById("historyContainer");
-      if (!list.length) {
-        container.innerHTML = `<div class="empty">暂无导出记录，点击「导出当前表 (.xlsx)」后会自动保存在这里</div>`;
-        return;
+    document.getElementById("statusCloseBtn").onclick = () => {
+      if (statusTimer) {
+        clearTimeout(statusTimer);
+        statusTimer = null;
       }
-      let html = `<table><thead><tr><th>#</th><th>导出文件名</th><th>活动名称</th><th>记录数</th><th>导出时间</th><th>操作</th></tr></thead><tbody>`;
-      list.forEach((item, idx) => {
-        html += `<tr>` +
-          `<td>${idx + 1}</td>` +
-          `<td>${xmlEscape(item.fileName)}</td>` +
-          `<td>${xmlEscape(item.sheetName)}</td>` +
-          `<td>${item.count} 条</td>` +
-          `<td>${xmlEscape(item.exportedAt)}</td>` +
-          `<td style="display:flex; gap:6px;">` +
-            `<button class="hist-dl-btn" data-idx="${idx}" style="padding:3px 8px; font-size:12px;">重新下载</button>` +
-            `<button class="hist-restore-btn" data-idx="${idx}" style="padding:3px 8px; font-size:12px;">恢复到表格</button>` +
-            `<button class="del-btn hist-del-btn" data-idx="${idx}">删除</button>` +
-          `</td></tr>`;
-      });
-      html += `</tbody></table>`;
-      container.innerHTML = html;
+      document.getElementById("statusBox").style.display = "none";
+    };
 
-      container.querySelectorAll(".hist-dl-btn").forEach(btn => {
-        btn.onclick = () => {
-          const item = state.exportHistory[Number(btn.getAttribute("data-idx"))];
-          if (!item) return;
-          triggerXlsxDownload(item.sheetName, item.rows || [], item.fileName);
-          showStatus(`已重新下载 ${item.fileName}`);
-        };
-      });
+    const tableContainer = document.getElementById("tableContainer");
+    const searchInput = document.getElementById("tableSearch");
+    const locationFilter = document.getElementById("locationFilter");
+    const payeeFilter = document.getElementById("payeeFilter");
+    const qualityFilter = document.getElementById("qualityFilter");
+    const groupStats = document.getElementById("groupStats");
+    const selectedRows = new Set();
+    const columnWidths = new Map();
+    let displayedSheet = "";
+    let visibleIndices = [];
+    const appShell = document.getElementById("appContainer");
+    const smallScreen = window.matchMedia("(max-width:850px)");
+    const activitySearch = document.getElementById("activitySearch");
+    const activityDialog = document.getElementById("activityDialog");
+    const nameInput = document.getElementById("newSheetInput");
+    const intake = document.getElementById("rawInput");
+    let panelButton = null;
+    let openPanel = null;
 
-      container.querySelectorAll(".hist-restore-btn").forEach(btn => {
-        btn.onclick = () => {
-          const item = state.exportHistory[Number(btn.getAttribute("data-idx"))];
-          if (!item) return;
-          if (!confirm(`确定将「${item.fileName}」的 ${item.count} 条记录恢复到「${item.sheetName}」吗？（将覆盖该活动当前内容）`)) return;
-          state.sheets[item.sheetName] = (item.rows || []).map(r => ({ ...r }));
-          state.activeSheet = item.sheetName;
-          saveState();
-          render();
-          showStatus(`已将 ${item.fileName} 恢复到「${item.sheetName}」`);
-        };
-      });
+    function closePanel() {
+      if (!openPanel) return;
+      openPanel.hidden = true;
+      panelButton.setAttribute("aria-expanded", "false");
+      openPanel = null;
+      panelButton = null;
+    }
 
-      container.querySelectorAll(".hist-del-btn").forEach(btn => {
-        btn.onclick = () => {
-          state.exportHistory.splice(Number(btn.getAttribute("data-idx")), 1);
-          saveState();
-          renderHistory();
+    function positionPanel() {
+      if (!openPanel) return;
+      const anchor = panelButton.getBoundingClientRect();
+      const bounds = openPanel.getBoundingClientRect();
+      const left = Math.max(12, Math.min(window.innerWidth - bounds.width - 12, anchor.right - bounds.width));
+      const top = anchor.bottom + 8 + bounds.height < window.innerHeight - 12 ? anchor.bottom + 8 : Math.max(12, anchor.top - bounds.height - 8);
+      openPanel.style.left = left + "px";
+      openPanel.style.top = top + "px";
+    }
+
+    document.querySelectorAll("[data-panel]").forEach(button => {
+      button.setAttribute("aria-controls", button.dataset.panel);
+      button.setAttribute("aria-expanded", "false");
+      button.onclick = () => {
+        const closing = button === panelButton;
+        closePanel();
+        if (closing) return;
+        panelButton = button;
+        openPanel = document.getElementById(button.dataset.panel);
+        button.setAttribute("aria-expanded", "true");
+        openPanel.hidden = false;
+        if (openPanel.id === "groupStats") renderStatistics(state.sheets[state.activeSheet], getActiveTags(state.activeSheet));
+        positionPanel();
+      };
+    });
+    document.addEventListener("pointerdown", event => {
+      if (openPanel && !openPanel.contains(event.target) && !panelButton.contains(event.target)) closePanel();
+    });
+    document.addEventListener("click", event => {
+      if (event.target.closest("[data-close], #folderCard button")) closePanel();
+    });
+    window.addEventListener("resize", positionPanel);
+    window.addEventListener("scroll", positionPanel);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && openPanel) {
+        event.stopImmediatePropagation();
+        panelButton.focus();
+        closePanel();
+      } else if (event.key === "Escape") appShell.classList.remove("nav-open");
+    });
+    document.getElementById("navToggle").onclick = () => appShell.classList.toggle(smallScreen.matches ? "nav-open" : "compact");
+    document.getElementById("navShade").onclick = document.getElementById("closeNav").onclick = () => appShell.classList.remove("nav-open");
+    function switchView(archive) {
+      closePanel();
+      appShell.classList.remove("nav-open");
+      document.getElementById("workView").hidden = archive;
+      document.getElementById("archiveView").hidden = !archive;
+      document.getElementById("toggleArchiveBtn").classList.toggle("active", archive);
+      document.getElementById("saveIndicator").hidden = archive;
+      document.getElementById("sheetTabs").classList.toggle("viewing-archive", archive);
+      if (!archive) resizeInput();
+    }
+    document.getElementById("toggleArchiveBtn").onclick = () => switchView(true);
+    document.getElementById("backToWork").onclick = () => switchView(false);
+    function searchActivities() {
+      const query = activitySearch.value.trim().toLowerCase();
+      let matches = 0;
+      for (const tab of document.getElementById("sheetTabs").children) {
+        tab.hidden = !tab.title.toLowerCase().includes(query);
+        if (!tab.hidden) matches++;
+      }
+      const empty = document.getElementById("noMatches");
+      empty.hidden = matches > 0;
+      empty.textContent = query ? "未找到活动" : "暂无进行中的活动";
+    }
+    activitySearch.oninput = searchActivities;
+
+    function editActivity() {
+      closePanel();
+      document.getElementById("activityError").textContent = "";
+      document.getElementById("activityDialogTitle").textContent = "新建活动";
+      document.getElementById("addSheetBtn").textContent = "新建活动";
+      nameInput.value = "";
+      activityDialog.showModal();
+      nameInput.focus();
+    }
+    document.querySelectorAll("[data-create]").forEach(button => { button.onclick = () => editActivity(); });
+    document.getElementById("cancelActivity").onclick = () => activityDialog.close();
+    nameInput.onkeydown = event => {
+      if (event.key === "Enter" && !event.isComposing) document.getElementById("addSheetBtn").click();
+    };
+
+    function resizeInput() {
+      intake.style.height = "auto";
+      intake.style.height = Math.min(240, Math.max(90, intake.scrollHeight + 2)) + "px";
+    }
+    intake.oninput = resizeInput;
+    intake.onkeydown = event => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+        event.preventDefault();
+        document.getElementById("parseAddBtn").click();
+      }
+    };
+    document.getElementById("quickKey").textContent = /Mac/.test(navigator.platform) ? "⌘ ↵" : "Ctrl ↵";
+    document.getElementById("collapseIntake").onclick = event => {
+      const body = document.getElementById("intakeBody");
+      body.hidden = !body.hidden;
+      const button = event.currentTarget;
+      button.setAttribute("aria-expanded", String(!body.hidden));
+      button.title = body.hidden ? "展开录入区" : "收起录入区";
+      button.setAttribute("aria-label", button.title);
+      if (!body.hidden) resizeInput();
+    };
+
+    function displayCell(field, value) {
+      if (!value) return "";
+      if (["价格", "尾款"].includes(field.tagName) && PRICE_VALID_RE.test(value)) {
+        const [whole, fraction = ""] = value.split(".");
+        return whole + "." + fraction.padEnd(2, "0");
+      }
+      let tone = "";
+      if (field.tagName === "收款人") tone = ["sky", "mint", "lilac"][PAYEE_PRESETS.indexOf(value)] || "neutral";
+      if (field.tagName === "保险") tone = /^(已买|已购|已投保|是|有)$/.test(value) ? "mint" : "amber";
+      return tone ? `<span class="pill ${tone}">${xmlEscape(value)}</span>` : xmlEscape(value);
+    }
+
+    function clearTableFilters() {
+      for (const control of [searchInput, locationFilter, payeeFilter, qualityFilter]) control.value = "";
+      selectedRows.clear();
+      tableContainer.scrollTop = 0;
+    }
+
+    function applyFilters() {
+      selectedRows.clear();
+      tableContainer.scrollTop = 0;
+      renderRoster();
+    }
+
+    searchInput.oninput = applyFilters;
+    for (const control of [locationFilter, payeeFilter, qualityFilter]) control.onchange = applyFilters;
+    document.getElementById("clearFilters").onclick = () => {
+      clearTableFilters();
+      renderRoster();
+    };
+
+    function setOptions(control, options, preferred = "") {
+      control.innerHTML = options.map(([value, label]) => `<option value="${xmlEscape(value)}">${xmlEscape(label)}</option>`).join("");
+      control.value = options.some(([value]) => value === preferred) ? preferred : options[0]?.[0] || "";
+    }
+
+    function configureFilter(control, tag, rows, tags) {
+      control.hidden = !tags.includes(tag);
+      const options = [["", "全部" + tag]];
+      if (!control.hidden) {
+        const values = new Set(rows.map(row => row.custom?.[tag] || ""));
+        for (const value of values) options.push(["=" + value, value || "未填写"]);
+      }
+      setOptions(control, options, control.value);
+    }
+
+    function missingInfo(row) {
+      return !row.name || !row.id_card || !row.phone;
+    }
+
+    function invalidInfo(row) {
+      return Boolean(validateIdField(row.id_card) || validatePhoneField(row.phone) || validatePriceField(row.custom?.价格));
+    }
+
+    function filteredIndices(rows, tags) {
+      configureFilter(locationFilter, "上车位置", rows, tags);
+      configureFilter(payeeFilter, "收款人", rows, tags);
+      const query = toHalfWidth(searchInput.value.trim()).toLowerCase();
+      const suffix = /^[0-9]{3}[0-9x]$/.test(query);
+      const indices = [];
+      rows.forEach((row, index) => {
+        if (query) {
+          const matches = [normalizePhone(row.phone), documentNumber(row.id_card).toLowerCase()]
+            .some(value => suffix ? value.endsWith(query) : value.includes(query));
+          if (!matches && !toHalfWidth(row.name || "").toLowerCase().includes(query)) return;
+        }
+        if (locationFilter.value && locationFilter.value !== "=" + (row.custom?.上车位置 || "")) return;
+        if (payeeFilter.value && payeeFilter.value !== "=" + (row.custom?.收款人 || "")) return;
+        if (qualityFilter.value === "missing" && !missingInfo(row)) return;
+        if (qualityFilter.value === "invalid" && !invalidInfo(row)) return;
+        if (qualityFilter.value === "complete" && (missingInfo(row) || invalidInfo(row))) return;
+        indices.push(index);
+      });
+      return indices;
+    }
+
+    function sumAmount(rows, field) {
+      let cents = 0n;
+      let invalid = 0;
+      for (const row of rows) {
+        const value = toHalfWidth(cleanText(row.custom?.[field]));
+        if (!value) continue;
+        if (!PRICE_VALID_RE.test(value)) {
+          invalid++;
+          continue;
+        }
+        const [whole, fraction = ""] = value.split(".");
+        cents += BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+      }
+      const total = `¥${(cents / 100n).toLocaleString("zh-CN")}.${String(cents % 100n).padStart(2, "0")}`;
+      return invalid ? `${total}（${invalid} 笔格式异常，未计入）` : total;
+    }
+
+    function groupTable(rows, field, withPrices) {
+      const groups = new Map();
+      for (const row of rows) {
+        const key = row.custom?.[field] || "";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(row);
+      }
+      const entries = [...groups].map(([key, members]) =>
+        `<tr><td>${xmlEscape(key || "未填写")}</td><td>${members.length}</td>${withPrices ? "<td>" + sumAmount(members, "价格") + "</td>" : ""}</tr>`
+      );
+      return `<div class="table-wrap"><table><thead><tr><th>${field}</th><th>人数</th>${withPrices ? "<th>价格合计</th>" : ""}</tr></thead><tbody>${entries.join("")}</tbody></table></div>`;
+    }
+
+    function renderStatistics(rows, tags) {
+      const people = visibleIndices.map(index => rows[index]);
+      const filtered = [searchInput, locationFilter, payeeFilter, qualityFilter].some(control => control.value);
+      const metrics = [[filtered ? "筛选结果" : "报名人数", filtered ? `${people.length} / ${rows.length}` : people.length]];
+      if (tags.includes("性别")) {
+        const male = people.filter(row => row.custom?.性别 === "男").length;
+        const female = people.filter(row => row.custom?.性别 === "女").length;
+        metrics.push(["男", male], ["女", female]);
+        if (male + female < people.length) metrics.push(["性别待核对", people.length - male - female]);
+      }
+      metrics.push(["待补信息", people.filter(missingInfo).length]);
+      const invalid = people.filter(invalidInfo).length;
+      if (invalid) metrics.push(["格式异常", invalid]);
+      for (const field of ["价格", "尾款"]) {
+        if (tags.includes(field)) metrics.push([field + "合计", sumAmount(people, field)]);
+      }
+      const summary = document.getElementById("summaryCounts");
+      const metricStyles = {
+        "报名人数": ["people", ""], "筛选结果": ["people", ""], "价格合计": ["price", "teal"], "尾款合计": ["wallet", "blue"]
+      };
+      summary.innerHTML = metrics.map(([label, value]) => {
+        const filter = label === "待补信息" ? "missing" : label === "格式异常" ? "invalid" : "";
+        const [symbol, tone] = metricStyles[label] || (filter ? ["info", value ? "gold" : ""] : ["people", ""]);
+        const item = filter ? "button" : "div";
+        const action = filter ? `data-quality="${filter}" title="点击切换${label}筛选"` : "";
+        return `<${item} class="metric ${tone}" ${action}><span class="symbol"><i class="ico" data-icon="${symbol}"></i></span><span><small>${label}</small><strong>${value}</strong></span></${item}>`;
+      }).join("");
+      summary.onclick = event => {
+        const target = event.target.closest("[data-quality]");
+        if (!target) return;
+        const next = target.dataset.quality;
+        qualityFilter.value = qualityFilter.value === next ? "" : next;
+        applyFilters();
+      };
+      document.getElementById("clearFilters").hidden = !filtered;
+      document.getElementById("visibleCount").textContent = filtered ? `${people.length} / ${rows.length}` : rows.length;
+      const showPayees = tags.includes("收款人") && rows.length > 0;
+      groupStats.hidden = !showPayees;
+      if (showPayees) {
+        const withPrices = tags.includes("价格");
+        const payeeGroups = new Map();
+        for (const row of people) {
+          const key = row.custom?.["收款人"] || "";
+          if (!payeeGroups.has(key)) payeeGroups.set(key, []);
+          payeeGroups.get(key).push(row);
+        }
+        const chips = [...payeeGroups].map(([key, members]) => {
+          const tone = ["sky", "mint", "lilac"][PAYEE_PRESETS.indexOf(key)] || "";
+          const active = payeeFilter.value === "=" + key ? " active" : "";
+          const amount = withPrices ? ` · <strong>${sumAmount(members, "价格")}</strong>` : "";
+          return `<button type="button" class="payee-chip pill ${tone}${active}" data-payee="${xmlEscape(key)}" title="点击按此收款人筛选"><span>${xmlEscape(key || "未填写")}</span><span>${members.length}人</span>${amount}</button>`;
+        }).join("");
+        groupStats.innerHTML = `<span class="tag-bar-title">收款人统计</span>${chips || '<span class="hint">当前筛选无记录</span>'}`;
+        groupStats.onclick = event => {
+          const btn = event.target.closest("[data-payee]");
+          if (!btn) return;
+          const targetVal = "=" + btn.dataset.payee;
+          payeeFilter.value = payeeFilter.value === targetVal ? "" : targetVal;
+          applyFilters();
         };
+      } else {
+        groupStats.innerHTML = "";
+      }
+    }
+
+    function updateSelection() {
+      const rows = state.sheets[state.activeSheet];
+      const count = selectedRows.size;
+      document.getElementById("batchTools").hidden = count === 0;
+      document.getElementById("selectionCount").textContent = `已选 ${count} 人`;
+      const all = tableContainer.querySelector(".select-visible");
+      if (all) {
+        all.checked = count > 0 && count === visibleIndices.length;
+        all.indeterminate = count > 0 && count < visibleIndices.length;
+      }
+      tableContainer.querySelectorAll(".select-person").forEach(control => {
+        control.checked = selectedRows.has(rows[Number(control.dataset.idx)]);
+        control.closest("tr").classList.toggle("picked", control.checked);
       });
     }
 
-    document.getElementById("statusCloseBtn").onclick = () => {
-      document.getElementById("statusBox").style.display = "none";
+    function selectVisible(checked) {
+      selectedRows.clear();
+      if (checked) for (const index of visibleIndices) selectedRows.add(state.sheets[state.activeSheet][index]);
+      updateSelection();
+    }
+
+    document.getElementById("clearSelection").onclick = () => selectVisible(false);
+    tableContainer.onchange = event => {
+      const control = event.target;
+      if (control.classList.contains("select-visible")) selectVisible(control.checked);
+      if (control.classList.contains("select-person")) {
+        const row = state.sheets[state.activeSheet][Number(control.dataset.idx)];
+        if (control.checked) selectedRows.add(row);
+        else selectedRows.delete(row);
+        updateSelection();
+      }
     };
+
+    const batchDialog = document.getElementById("batchDialog");
+    const batchChoice = document.getElementById("batchChoice");
+    const batchValue = document.getElementById("batchValue");
+    const applyBatch = document.getElementById("applyBatch");
+    document.getElementById("payeeChoices").innerHTML = PAYEE_PRESETS.map(name => `<option value="${xmlEscape(name)}"></option>`).join("");
+
+    function openBatch(action) {
+      const sheet = state.activeSheet;
+      const count = selectedRows.size;
+      if (!count || workspaceBusy) return;
+      const editing = action === "edit";
+      const moving = action === "move";
+      const choices = moving ? Object.keys(state.sheets).filter(name => name !== sheet) :
+        [...new Set([...getActiveTags(sheet), ...state.tagPool, "备注"])];
+      if (moving && !choices.length) return showStatus("请先新建另一个活动，再移动人员。");
+      batchChoice.hidden = !editing && !moving;
+      batchValue.hidden = !editing;
+      batchValue.value = "";
+      const title = editing ? "批量修改" : moving ? "移动到其他活动" : "批量删除";
+      document.getElementById("batchTitle").textContent = `${title} · 已选 ${count} 人`;
+      const message = document.getElementById("batchMessage");
+      message.textContent = editing ? "所选人员的该项内容将统一替换。" : moving ? "目标活动中已匹配到的人员会留在原活动，避免重复。" : `确定从「${sheet}」删除这 ${count} 人吗？`;
+      setOptions(batchChoice, choices.map(label => [label, label]));
+      const validate = () => {
+        applyBatch.disabled = editing && !cleanText(batchValue.value);
+        batchValue.setAttribute("list", batchChoice.value === "收款人" ? "payeeChoices" : "");
+      };
+      batchChoice.onchange = validate;
+      batchValue.oninput = validate;
+      validate();
+      applyBatch.className = action === "delete" ? "danger" : "primary";
+      applyBatch.textContent = editing ? "确认修改" : moving ? "确认移动" : "确认删除";
+      applyBatch.onclick = () => {
+        if (applyBatch.disabled || sheet !== state.activeSheet) return;
+        batchDialog.close();
+        if (moving) return runWorkspaceAction(() => movePeople(sheet, batchChoice.value));
+        const rows = state.sheets[sheet];
+        rememberChange(sheet, title);
+        if (editing) {
+          const tag = batchChoice.value;
+          const tags = getActiveTags(sheet);
+          if (!tags.includes(tag)) tags.push(tag);
+          if (!state.tagPool.includes(tag)) state.tagPool.push(tag);
+          const value = cleanText(batchValue.value);
+          for (const row of selectedRows) setCellVal(row, { isCustom: true, tagName: tag }, value);
+        } else {
+          state.sheets[sheet] = rows.filter(row => !selectedRows.has(row));
+        }
+        selectedRows.clear();
+        render();
+        showStatus(`已${title} ${count} 人，可点「撤销」恢复。`);
+        return queueDiskWrite(sheet);
+      };
+      batchDialog.showModal();
+      if (editing) batchValue.focus();
+    }
+
+    document.getElementById("editSelected").onclick = () => openBatch("edit");
+    document.getElementById("moveSelected").onclick = () => openBatch("move");
+    document.getElementById("deleteSelected").onclick = () => openBatch("delete");
+    document.getElementById("cancelBatch").onclick = () => batchDialog.close();
+
+    async function saveTransferSheet(name, rows, tags) {
+      const previousRows = state.sheets[name];
+      const previousTags = state.sheetTags[name];
+      state.sheets[name] = rows;
+      state.sheetTags[name] = tags;
+      const saved = await queueDiskWrite(name);
+      if (dirHandle ? !saved : Boolean(cacheError)) {
+        state.sheets[name] = previousRows;
+        state.sheetTags[name] = previousTags;
+        saveState();
+        render();
+        throw new Error(`「${name}」保存失败，已保留原记录。请核对两个活动后重试。`);
+      }
+    }
+
+    async function movePeople(source, target) {
+      if (!state.sheets[target] || source === target) return;
+      const sourceRows = state.sheets[source];
+      const targetRows = state.sheets[target];
+      const incoming = sourceRows.filter(row => selectedRows.has(row));
+      const moved = new Set();
+      const combined = [...targetRows];
+      for (const row of incoming) {
+        if (matchingPeople(combined, row).length) continue;
+        combined.push(row);
+        moved.add(row);
+      }
+      if (!moved.size) return showStatus("目标活动已有匹配记录，所选人员均保留在原活动。");
+      const targetTags = [...new Set([...getActiveTags(target), ...getActiveTags(source)])];
+      await checkTransferFiles(source, target);
+      const sourceStep = rememberChange(source, "移动人员");
+      const targetStep = rememberChange(target, "移动人员");
+      try {
+        await saveTransferSheet(target, combined, targetTags);
+        await saveTransferSheet(source, sourceRows.filter(row => !moved.has(row)), getActiveTags(source));
+      } catch (error) {
+        undoStacks.get(source).pop();
+        if (state.sheets[target] === targetRows) {
+          undoStacks.get(target).pop();
+        } else {
+          throw new Error(`「${target}」已收到 ${moved.size} 人，「${source}」未能移除原记录。请核对两份名单，避免重复统计。`);
+        }
+        throw error;
+      }
+      sourceStep.move = targetStep.move = { source, target, sourceStep, targetStep };
+      selectedRows.clear();
+      render();
+      showStatus(`已移动 ${moved.size} 人至「${target}」，重复或存疑 ${incoming.length - moved.size} 人留在原活动。`);
+    }
+
+    async function checkTransferFiles(source, target) {
+      if (!dirHandle) return;
+      for (const name of [source, target]) {
+        if (unsaved.has(name) || !diskVersions.has(name)) throw new Error(`请先完成「${name}」的保存，再移动人员或撤销。`);
+        await checkVersion(dirHandle, diskVersions.get(name));
+      }
+    }
+
+    async function undoMove(move) {
+      const { source, target, sourceStep, targetStep } = move;
+      if (undoStacks.get(source)?.at(-1) !== sourceStep || undoStacks.get(target)?.at(-1) !== targetStep) {
+        return showStatus("两个活动的记录已变化，请先撤销相关活动后续的修改。", true);
+      }
+      await checkTransferFiles(source, target);
+      await saveTransferSheet(source, JSON.parse(sourceStep.rows), sourceStep.tags);
+      try {
+        await saveTransferSheet(target, JSON.parse(targetStep.rows), targetStep.tags);
+      } catch (error) {
+        throw new Error(`「${source}」已恢复，「${target}」保存失败。请先重试保存，再撤销移动。`);
+      }
+      undoStacks.get(source).pop();
+      undoStacks.get(target).pop();
+      clearTableFilters();
+      render();
+      showStatus("已撤销移动，两个活动的名单均已恢复。");
+    }
+
+    function locateRow(index) {
+      const row = tableContainer.querySelector(`tr[data-row="${index}"]`);
+      if (!row) return;
+      row.classList.add("located");
+      row.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    function attachResizeHandles(fields) {
+      const widths = columnWidths.get(state.activeSheet) || new Map();
+      const defaults = { name: 92, phone: 114, id_card: 182, "custom:价格": 84, "custom:尾款": 84, "custom:上车位置": 100, "custom:收款人": 88, "custom:性别": 76, "custom:保险": 82 };
+      const table = tableContainer.querySelector("table");
+      if (!table) return;
+      const headers = Array.from(table.querySelectorAll("th[data-column]"));
+      const applyWidths = () => {
+        table.style.width = "100%";
+        for (const header of headers) {
+          const field = fields[Number(header.dataset.column)];
+          const width = widths.get(field.key) || defaults[field.key] || 112;
+          header.style.width = width + "px";
+        }
+        const minWidth = headers.reduce((total, header) => total + parseFloat(header.style.width), 154);
+        table.style.minWidth = minWidth + "px";
+      };
+      applyWidths();
+      const setNameSpace = () => tableContainer.style.setProperty("--name-space", headers[0].getBoundingClientRect().width + "px");
+      setNameSpace();
+      for (const header of headers) {
+        const grip = header.querySelector(".column-grip");
+        grip.onpointerdown = event => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          const startX = event.clientX;
+          const startWidth = header.getBoundingClientRect().width;
+          const startTableWidth = table.getBoundingClientRect().width;
+          const initialWidths = Array.from(table.querySelectorAll("thead th"), item => [item, item.getBoundingClientRect().width]);
+          for (const [item, width] of initialWidths) item.style.width = width + "px";
+          const key = fields[Number(header.dataset.column)].key;
+          for (const item of headers) widths.set(fields[Number(item.dataset.column)].key, item.getBoundingClientRect().width);
+          columnWidths.set(state.activeSheet, widths);
+          grip.setPointerCapture(event.pointerId);
+          grip.onpointermove = move => {
+            const width = Math.max(76, startWidth + move.clientX - startX);
+            widths.set(key, width);
+            header.style.width = width + "px";
+            table.style.minWidth = table.style.width = startTableWidth + width - startWidth + "px";
+            if (key === "name") setNameSpace();
+          };
+          grip.onlostpointercapture = () => { grip.onpointermove = null; };
+        };
+      }
+    }
+
+    function nextCell(event, rowIndex, columnIndex, columnCount) {
+      const position = visibleIndices.indexOf(rowIndex);
+      let nextRow = position;
+      let nextColumn = columnIndex;
+      if (event.key === "Tab") {
+        const offset = position * columnCount + columnIndex + (event.shiftKey ? -1 : 1);
+        nextRow = Math.floor(offset / columnCount);
+        nextColumn = offset % columnCount;
+      } else if (event.key === "ArrowUp" || (event.key === "Enter" && event.shiftKey)) nextRow--;
+      else if (event.key === "ArrowDown" || event.key === "Enter") nextRow++;
+      else if (event.key === "ArrowLeft") nextColumn--;
+      else if (event.key === "ArrowRight") nextColumn++;
+      if (nextRow < 0 || nextRow >= visibleIndices.length || nextColumn < 0 || nextColumn >= columnCount) return null;
+      return { row: visibleIndices[nextRow], column: nextColumn };
+    }
+
+    function focusCell(destination, edit) {
+      if (!destination) return;
+      const cell = tableContainer.querySelector(`td[data-idx="${destination.row}"][data-fidx="${destination.column}"]`);
+      if (!cell) return;
+      cell.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (edit) {
+        cell.click();
+        cell.querySelector("input")?.select();
+      } else cell.focus();
+    }
 
     function render() {
       const tabsEl = document.getElementById("sheetTabs");
       tabsEl.innerHTML = "";
       const names = Object.keys(state.sheets);
-      if (!state.sheets[state.activeSheet]) state.activeSheet = names[0];
+      if (!state.sheets[state.activeSheet]) state.activeSheet = names[0] || "";
+      if (displayedSheet !== state.activeSheet) {
+        closePanel();
+        displayedSheet = state.activeSheet;
+        clearTableFilters();
+        tableContainer.scrollLeft = 0;
+        groupStats.hidden = true;
+      }
+      document.getElementById("activeCount").textContent = names.length;
+      document.getElementById("welcome").hidden = !!state.activeSheet;
+      for (const id of ["activityHeading", "summaryCounts", "currentTableCard"]) document.getElementById(id).hidden = !state.activeSheet;
+      renderMode();
+      renderSaveStatus();
 
       for (const name of names) {
         const btn = document.createElement("button");
         btn.className = "tab" + (name === state.activeSheet ? " active" : "");
-        btn.innerHTML = `<span>${xmlEscape(name)}</span><span class="count">${state.sheets[name].length}</span>`;
+        btn.title = name;
+        btn.innerHTML = `<i class="ico" data-icon="calendar"></i><span class="tab-name">${xmlEscape(name)}</span><span class="count">${state.sheets[name].length}</span>`;
         btn.onclick = () => {
           state.activeSheet = name;
+          switchView(false);
           saveState();
           render();
         };
         tabsEl.appendChild(btn);
       }
 
-      const rows = state.sheets[state.activeSheet] || [];
-      document.getElementById("currentTableTitle").textContent = `当前表：${state.activeSheet}（共 ${rows.length} 条）`;
-      const container = document.getElementById("tableContainer");
-      if (!rows.length) {
-        container.innerHTML = `<div class="empty">当前表暂无数据，请在上方粘贴用户信息后点击「识别并添加到表格」</div>`;
-        renderHistory();
+      searchActivities();
+      const tagBar = document.getElementById("tagBar");
+
+      if (!state.activeSheet) {
+        tagBar.style.display = "none";
+        tableContainer.innerHTML = "";
         return;
       }
 
-      let html = `<table><thead><tr><th>#</th>${FIXED_FIELDS.map(f => `<th>${xmlEscape(f.label)}</th>`).join("")}<th>操作</th></tr></thead><tbody>`;
-      rows.forEach((row, idx) => {
-        html += `<tr><td>${idx + 1}</td>${FIXED_FIELDS.map(f =>
-          `<td class="editable-cell" data-idx="${idx}" data-key="${f.key}" title="点击可直接修改">${xmlEscape(row[f.key] || "")}</td>`
-        ).join("")}<td><button class="del-btn" data-idx="${idx}">删除</button></td></tr>`;
+      tagBar.style.display = "flex";
+      renderTagBar(state.activeSheet);
+      positionPanel();
+      if (getActiveTags(state.activeSheet).includes("性别")) {
+        autoFillGenderForSheet(state.activeSheet);
+      }
+      renderRoster();
+    }
+
+    function renderRoster() {
+      const rows = state.sheets[state.activeSheet] || [];
+      document.getElementById("currentTableTitle").textContent = state.activeSheet;
+      document.getElementById("fullTitle").textContent = state.activeSheet + " · ";
+      document.getElementById("exportCurrentBtn").disabled = !rows.length;
+      document.getElementById("clearCurrentBtn").disabled = !rows.length;
+      const container = document.getElementById("tableContainer");
+      const tags = getActiveTags(state.activeSheet);
+      visibleIndices = filteredIndices(rows, tags);
+      const visibleRows = new Set(visibleIndices.map(index => rows[index]));
+      for (const row of selectedRows) if (!visibleRows.has(row)) selectedRows.delete(row);
+      document.getElementById("rosterTools").hidden = !rows.length;
+      renderStatistics(rows, tags);
+      document.getElementById("batchTools").hidden = !selectedRows.size;
+      if (!visibleIndices.length && rows.length) {
+        container.innerHTML = '<div class="empty">没有匹配的人员，请修改搜索条件或重置筛选。</div>';
+        return;
+      }
+      if (!rows.length) {
+        container.innerHTML = '<div class="empty"><i class="ico" data-icon="people"></i>暂无人员，请在快速录入区粘贴名单或导入 Excel。</div>';
+        return;
+      }
+
+      const visibleFields = getVisibleFields(state.activeSheet);
+      const headings = visibleFields.map((field, index) => `<th data-column="${index}" class="${field.isCustom ? "center-col" : ""}${["价格", "尾款"].includes(field.tagName) ? " number" : ""}" title="${xmlEscape(field.label)}">${xmlEscape(field.label)}<span class="column-grip" title="拖动调整列宽"></span></th>`);
+      let html = `<table><thead><tr><th style="width:76px"><input type="checkbox" class="select-visible" aria-label="选择筛选结果中的全部人员" />#</th>${headings.join("")}<th style="width:78px">操作</th></tr></thead><tbody>`;
+      visibleIndices.forEach((idx, position) => {
+        const row = rows[idx];
+        html += `<tr data-row="${idx}"><td><input type="checkbox" class="select-person" data-idx="${idx}" aria-label="选择第 ${idx + 1} 行" />${idx + 1}</td>${visibleFields.map((f, fIdx) => {
+          const val = getCellVal(row, f);
+          let invalidMsg = "";
+          if (f.key === "phone") invalidMsg = validatePhoneField(val);
+          else if (f.key === "id_card") invalidMsg = validateIdField(val);
+          else if (f.isCustom && f.tagName === "价格") invalidMsg = validatePriceField(val);
+          const shouldWrap = f.isCustom || f.key === "name";
+          const cls = ["editable-cell", f.isCustom ? "center-col" : "", ["价格", "尾款"].includes(f.tagName) ? "number" : "", shouldWrap ? "wrap-cell" : "", invalidMsg ? "cell-invalid" : ""].filter(Boolean).join(" ");
+          const tip = invalidMsg ? `${invalidMsg}（点击修正）` : "点击可直接填写或修改";
+          const fillBtn = (f.isCustom && val && position < visibleIndices.length - 1)
+            ? `<button type="button" class="fill-down-btn" data-idx="${idx}" data-fidx="${fIdx}" title="按住向下拖拽填充指定行，或单击填充下方所有空行">↓</button>`
+            : "";
+          return `<td class="${cls}" tabindex="${position === 0 && fIdx === 0 ? 0 : -1}" data-idx="${idx}" data-fidx="${fIdx}" title="${xmlEscape(invalidMsg ? tip : val || tip)}">${displayCell(f, val)}${fillBtn}</td>`;
+        }).join("")}<td><button class="del-btn" data-idx="${idx}">删除</button></td></tr>`;
       });
       html += `</tbody></table>`;
+      const top = container.scrollTop;
+      const left = container.scrollLeft;
       container.innerHTML = html;
+      attachResizeHandles(visibleFields);
+      updateSelection();
+      container.scrollTop = top;
+      container.scrollLeft = left;
 
       container.querySelectorAll("td.editable-cell").forEach(td => {
+        td.onkeydown = event => {
+          if (event.target !== td || event.isComposing) return;
+          if (event.key === "Enter" || event.key === "F2") {
+            event.preventDefault();
+            td.click();
+          } else if (event.key.startsWith("Arrow")) {
+            event.preventDefault();
+            focusCell(nextCell(event, Number(td.dataset.idx), Number(td.dataset.fidx), visibleFields.length), false);
+          }
+        };
         td.onclick = () => {
           if (td.querySelector("input")) return;
           const idx = Number(td.getAttribute("data-idx"));
-          const key = td.getAttribute("data-key");
+          const field = visibleFields[Number(td.getAttribute("data-fidx"))];
           const row = state.sheets[state.activeSheet][idx];
+          const isPayeeField = Boolean(field.isCustom && field.tagName === "收款人");
           const input = document.createElement("input");
           input.type = "text";
+          input.size = 1;
           input.className = "cell-input";
-          input.value = row[key] || "";
+          input.value = getCellVal(row, field);
+          input.style.width = "100%";
+          if (isPayeeField) input.placeholder = "选择或手填";
           td.textContent = "";
-          td.appendChild(input);
-          input.focus();
-          const commit = () => {
-            let val = cleanText(input.value);
-            if (key === "phone") val = normalizePhone(val);
-            else if (key === "id_card") val = normalizeId(val);
-            row[key] = val;
-            saveState();
+          let activeMenu = null;
+          const closeMenu = () => {
+            if (activeMenu) {
+              activeMenu.remove();
+              activeMenu = null;
+            }
+          };
+          let committed = false;
+          const commit = (overrideVal) => {
+            if (committed) return;
+            committed = true;
+            closeMenu();
+            let val = cleanText(overrideVal !== undefined ? overrideVal : input.value);
+            if (field.key === "phone") {
+              val = toHalfWidth(val);
+            } else if (field.key === "id_card") {
+              val = toHalfWidth(val).toUpperCase();
+            } else if (field.isCustom && field.tagName === "价格") {
+              val = toHalfWidth(val);
+            }
+            if (val === getCellVal(row, field)) {
+              render();
+              return;
+            }
+            rememberChange(state.activeSheet, "单元格修改");
+            setCellVal(row, field, val);
+            if (field.key === "id_card" && getActiveTags(state.activeSheet).includes("性别")) {
+              if (!row.custom || typeof row.custom !== "object") row.custom = {};
+              if (!row.custom["性别"]) {
+                const g = getGenderFromIdCard(val);
+                if (g) row.custom["性别"] = g;
+              }
+            }
+            queueDiskWrite(state.activeSheet);
             render();
           };
-          input.onblur = commit;
-          input.onkeydown = (e) => {
-            if (e.key === "Enter") input.blur();
-            else if (e.key === "Escape") render();
+
+          if (isPayeeField) {
+            const wrap = document.createElement("div");
+            wrap.className = "combo-wrap";
+            const arrowBtn = document.createElement("button");
+            arrowBtn.type = "button";
+            arrowBtn.className = "combo-arrow";
+            arrowBtn.title = "选择收款人";
+            arrowBtn.textContent = "▾";
+            const openMenu = () => {
+              closeMenu();
+              const rect = wrap.getBoundingClientRect();
+              const menu = document.createElement("div");
+              menu.className = "combo-menu";
+              menu.style.left = `${rect.left}px`;
+              menu.style.top = `${rect.bottom + 4}px`;
+              menu.style.minWidth = `${Math.max(rect.width, 120)}px`;
+              for (const preset of PAYEE_PRESETS) {
+                const opt = document.createElement("div");
+                opt.className = "combo-item";
+                opt.textContent = preset;
+                opt.onmousedown = (ev) => {
+                  ev.preventDefault();
+                  commit(preset);
+                };
+                menu.appendChild(opt);
+              }
+              document.body.appendChild(menu);
+              activeMenu = menu;
+            };
+            arrowBtn.onmousedown = (ev) => {
+              ev.preventDefault();
+              if (activeMenu) closeMenu();
+              else openMenu();
+            };
+            wrap.appendChild(input);
+            wrap.appendChild(arrowBtn);
+            td.appendChild(wrap);
+          } else {
+            td.appendChild(input);
+          }
+          input.focus();
+          input.onblur = () => commit();
+          input.onkeydown = event => {
+            if (event.isComposing || event.keyCode === 229) return;
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              committed = true;
+              closeMenu();
+              renderRoster();
+              return;
+            }
+            if (event.key !== "Tab" && event.key !== "Enter" && !event.key.startsWith("Arrow")) return;
+            if (event.key.startsWith("Arrow") && (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey)) return;
+            if (event.key === "ArrowLeft" && input.selectionStart > 0) return;
+            if (event.key === "ArrowRight" && input.selectionEnd < input.value.length) return;
+            const destination = nextCell(event, idx, Number(td.dataset.fidx), visibleFields.length);
+            if (!destination && event.key === "Tab") return;
+            event.preventDefault();
+            commit();
+            focusCell(destination, true);
           };
+        };
+      });
+
+      container.querySelectorAll(".fill-down-btn").forEach(btn => {
+        btn.onclick = (e) => e.stopPropagation();
+        btn.onmousedown = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const startIdx = Number(btn.getAttribute("data-idx"));
+          const fIdx = Number(btn.getAttribute("data-fidx"));
+          const field = visibleFields[fIdx];
+          const sheetRows = state.sheets[state.activeSheet] || [];
+          const sourceVal = getCellVal(sheetRows[startIdx], field);
+          if (!sourceVal) return;
+
+          const colCells = Array.from(container.querySelectorAll(`td.editable-cell[data-fidx="${fIdx}"]`));
+          let endIdx = startIdx;
+          let dragged = false;
+          const startY = e.clientY;
+
+          const updatePreview = (targetIdx) => {
+            endIdx = Math.max(startIdx, Math.min(sheetRows.length - 1, targetIdx));
+            colCells.forEach(cell => {
+              const rIdx = Number(cell.getAttribute("data-idx"));
+              cell.classList.toggle("fill-preview", rIdx > startIdx && rIdx <= endIdx);
+            });
+          };
+
+          const onMove = (moveEv) => {
+            if (Math.abs(moveEv.clientY - startY) > 6) dragged = true;
+            let hoveredIdx = startIdx;
+            for (const cell of colCells) {
+              const rect = cell.getBoundingClientRect();
+              if (moveEv.clientY >= rect.top) {
+                hoveredIdx = Number(cell.getAttribute("data-idx"));
+              }
+            }
+            updatePreview(hoveredIdx);
+          };
+
+          const onUp = () => {
+            document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup", onUp);
+            colCells.forEach(cell => cell.classList.remove("fill-preview"));
+
+            if (sheetRows !== state.sheets[state.activeSheet]) return;
+            if (dragged) {
+              if (endIdx <= startIdx) return;
+              rememberChange(state.activeSheet, "拖拽填充");
+              const targets = visibleIndices.filter(index => index > startIdx && index <= endIdx);
+              for (const index of targets) setCellVal(sheetRows[index], field, sourceVal);
+              queueDiskWrite(state.activeSheet);
+              render();
+              showStatus(`已填充 ${targets.length} 行。`);
+            } else {
+              let filled = 0;
+              for (const index of visibleIndices) {
+                if (index > startIdx && !getCellVal(sheetRows[index], field)) {
+                  if (!filled) rememberChange(state.activeSheet, "向下填充");
+                  setCellVal(sheetRows[index], field, sourceVal);
+                  filled++;
+                }
+              }
+              if (filled > 0) {
+                queueDiskWrite(state.activeSheet);
+                render();
+                showStatus(`已将「${sourceVal}」向下填充到下方 ${filled} 行空行`);
+              } else {
+                showStatus("下方没有空白单元格（可按住 ↓ 向下拖拽覆盖指定行）");
+              }
+            }
+          };
+
+          document.addEventListener("mousemove", onMove);
+          document.addEventListener("mouseup", onUp);
         };
       });
 
       container.querySelectorAll(".del-btn").forEach(btn => {
         btn.onclick = () => {
           const idx = Number(btn.getAttribute("data-idx"));
+          rememberChange(state.activeSheet, "删除人员");
           state.sheets[state.activeSheet].splice(idx, 1);
-          saveState();
+          queueDiskWrite(state.activeSheet);
           render();
         };
       });
-      renderHistory();
     }
 
-    document.getElementById("addSheetBtn").onclick = () => {
-      const input = document.getElementById("newSheetInput");
-      const name = cleanTargetName(input.value);
-      if (!name) return;
-      if (!state.sheets[name]) state.sheets[name] = [];
-      state.activeSheet = name;
+    function toggleTableFullscreen(forceState) {
+      const card = document.getElementById("currentTableCard");
+      const exitBtn = document.getElementById("exitFullscreenBtn");
+      const next = typeof forceState === "boolean" ? forceState : !card.classList.contains("fullscreen-card");
+      card.classList.toggle("fullscreen-card", next);
+      document.body.style.overflow = next ? "hidden" : "";
+      exitBtn.style.display = next ? "inline-block" : "none";
+      closePanel();
+      renderRoster();
+    }
+
+    document.getElementById("tableZoomBtn").onclick = () => toggleTableFullscreen(true);
+    document.getElementById("exitFullscreenBtn").onclick = () => toggleTableFullscreen(false);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]") && document.getElementById("currentTableCard").classList.contains("fullscreen-card")) {
+        if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+        toggleTableFullscreen(false);
+      }
+    });
+
+    function renderTagBar(sheetName) {
+      const wrap = document.getElementById("tagChipsWrap");
+      wrap.innerHTML = "";
+      const activeTags = getActiveTags(sheetName);
+      const extraPool = Array.isArray(state.tagPool)
+        ? state.tagPool.filter(t => !DEFAULT_TAG_POOL.includes(t))
+        : [];
+      state.tagPool = [...DEFAULT_TAG_POOL, ...extraPool];
+
+      const orderedTags = [...activeTags, ...state.tagPool.filter(tag => !activeTags.includes(tag))];
+      const moveTag = (from, to) => {
+        if (from < 0 || to < 0 || from >= activeTags.length || to >= activeTags.length || from === to) return;
+        rememberChange(sheetName, "调整列顺序");
+        const [moved] = activeTags.splice(from, 1);
+        activeTags.splice(to, 0, moved);
+        render();
+        queueDiskWrite(sheetName);
+      };
+      let dragIndex = -1;
+      for (const tag of orderedTags) {
+        const orderIdx = activeTags.indexOf(tag);
+        const isChecked = orderIdx !== -1;
+        const label = document.createElement("div");
+        label.className = "tag-chip" + (isChecked ? " checked" : "");
+        const isFixed = DEFAULT_TAG_POOL.includes(tag);
+        label.title = tag;
+        const orderTag = isChecked ? `<span class="tag-order">(${orderIdx + 1})</span>` : "";
+        label.innerHTML = `${isChecked ? '<i class="ico" data-icon="grip" title="拖动调整列顺序"></i>' : ''}<input type="checkbox" aria-label="${xmlEscape(tag)}" ${isChecked ? "checked" : ""} /><span class="tag-text">${xmlEscape(tag)}</span>${orderTag}${isFixed ? "" : '<button class="tag-rm" title="删除自定义标签">×</button>'}`;
+        const checkbox = label.querySelector("input");
+        label.onclick = event => {
+          if (event.target.closest("button, input")) return;
+          checkbox.click();
+        };
+        if (isChecked) {
+          label.draggable = true;
+          label.ondragstart = event => {
+            dragIndex = orderIdx;
+            event.dataTransfer.setData("text/plain", tag);
+            event.dataTransfer.effectAllowed = "move";
+          };
+          label.ondragover = event => {
+            if (dragIndex < 0) return;
+            event.preventDefault();
+            label.classList.add("drag-over");
+          };
+          label.ondragleave = () => label.classList.remove("drag-over");
+          label.ondragend = () => { dragIndex = -1; };
+          label.ondrop = event => {
+            event.preventDefault();
+            label.classList.remove("drag-over");
+            moveTag(dragIndex, orderIdx);
+            dragIndex = -1;
+          };
+        }
+        checkbox.onchange = async () => {
+          rememberChange(sheetName, "扩展列修改");
+          const list = getActiveTags(sheetName);
+          if (checkbox.checked) {
+            if (!list.includes(tag)) list.push(tag);
+            if (tag === "性别") autoFillGenderForSheet(sheetName);
+          } else {
+            const pos = list.indexOf(tag);
+            if (pos !== -1) list.splice(pos, 1);
+          }
+          render();
+          await queueDiskWrite(sheetName);
+        };
+        const rmSpan = label.querySelector(".tag-rm");
+        if (rmSpan) {
+          rmSpan.onclick = async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (Object.entries(state.sheetTags).some(([name, tags]) => name !== sheetName && tags.includes(tag))) {
+              showStatus("其他活动正在使用此标签，请先在对应活动中取消勾选。");
+              return;
+            }
+            const enabled = activeTags.includes(tag);
+            if (enabled) rememberChange(sheetName, "移除标签");
+            state.tagPool = state.tagPool.filter(entry => entry !== tag);
+            state.sheetTags[sheetName] = activeTags.filter(entry => entry !== tag);
+            render();
+            if (enabled) await queueDiskWrite(sheetName);
+            else saveState();
+          };
+        }
+        wrap.appendChild(label);
+      }
+    }
+
+    document.getElementById("addCustomTagBtn").onclick = async () => {
+      const input = document.getElementById("customTagInput");
+      const tagName = cleanText(input.value);
+      if (!tagName) return;
+      if (CORE_HEADER_SET.has(tagName) || tagName in Object.prototype) {
+        showStatus(`「${tagName}」是内置固定列，无需重复添加。`);
+        return;
+      }
+      if (!Array.isArray(state.tagPool)) state.tagPool = [...DEFAULT_TAG_POOL];
+      if (state.tagPool.includes(tagName)) {
+        showStatus(`标签「${tagName}」已存在。`);
+        return;
+      }
+      state.tagPool.push(tagName);
       input.value = "";
       saveState();
       render();
+      showStatus(`已添加标签「${tagName}」，勾选后即可作为扩展列显示`);
     };
 
-    document.getElementById("parseAddBtn").onclick = () => {
+    document.getElementById("customTagInput").onkeydown = (e) => {
+      if (e.key === "Enter") document.getElementById("addCustomTagBtn").click();
+    };
+
+    async function createActivity(name) {
+      const exists = Array.isArray(state.sheets[name]);
+      if (!exists) state.sheets[name] = [];
+      activitySearch.value = "";
+      state.activeSheet = name;
+      switchView(false);
+      document.getElementById("newSheetInput").value = "";
+      render();
+      if (exists) {
+        saveState();
+        showStatus(`已切换到已有活动「${name}」。`);
+      } else if (await queueDiskWrite(name)) {
+        showStatus(`已创建并核对 ${name}.xlsx`);
+      }
+    }
+
+    document.getElementById("addSheetBtn").onclick = () => {
+      const name = cleanTargetName(document.getElementById("newSheetInput").value);
+      const error = document.getElementById("activityError");
+      if (!validActivityName(name) || name !== nameInput.value.trim()) {
+        error.textContent = "请输入有效活动名称，请避开路径符号和归档前缀。";
+        return;
+      }
+      activityDialog.close();
+      if (SUPPORTS_FS_ACCESS && !dirHandle) {
+        openBindModal("请先绑定本地文件夹", `请选择活动名单目录，绑定后将创建或打开 ${name}.xlsx。`, { type: "create", name });
+        return;
+      }
+      return runWorkspaceAction(() => createActivity(name));
+    };
+
+    document.getElementById("parseAddBtn").onclick = async () => {
       const textarea = document.getElementById("rawInput");
-      const parsed = parseInputText(textarea.value);
+      const parsed = parseByMode(textarea.value);
       if (!parsed.length) {
         showStatus("未识别到有效文本，请先粘贴数据。");
         return;
       }
-      const { added, merged, touchedSheets } = upsertRecords(parsed);
-      if (touchedSheets.length === 1) state.activeSheet = touchedSheets[0];
-      render();
-      showStatus(`已处理 ${parsed.length} 条记录：新增 ${added} 条，合并更新 ${merged} 条，写入表格：${touchedSheets.join("、")}`);
+      const needsActiveSheet = parsed.some(rec => !rec.issue && !rec.target);
+      if (needsActiveSheet && !state.activeSheet) {
+        editActivity();
+        return;
+      }
+      const validRecs = [];
+      const invalidMsgs = [];
+      parsed.forEach((rec, idx) => {
+        const errs = rec.issue ? [rec.issue] : validateRecordFields(rec);
+        if (errs.length) {
+          const label = rec.name || `第${idx + 1}条`;
+          invalidMsgs.push(`【${label}】${errs.join("；")}`);
+        } else {
+          validRecs.push(rec);
+        }
+      });
+      if (!validRecs.length) {
+        showStatus(`校验未通过，未写入：${invalidMsgs.join(" | ")}`);
+        return;
+      }
+      const names = new Set(validRecs.map(record => record.target || state.activeSheet));
+      for (const name of names) {
+        if (!validActivityName(name)) return showStatus("活动名无效，请检查目标表名。");
+      }
+      const summary = await upsertRecords(validRecs);
+      const errors = invalidMsgs.length ? `。另有 ${invalidMsgs.length} 条未录入：${invalidMsgs.join(" | ")}` : "";
+      showStatus(summary + errors);
     };
 
     document.getElementById("clearInputBtn").onclick = () => {
       document.getElementById("rawInput").value = "";
+      resizeInput();
     };
 
     document.getElementById("demoBtn").onclick = () => {
-      document.getElementById("rawInput").value = [
-        "张三，13465746576，142615199809121618，宋家庄",
-        "110101199001011237 13800138000 李四 望京东",
-        "| 王五 | 310101198805060029 | 13912345678 | 国贸 |",
-        "赵六，13666668888，西直门，表:活动B"
-      ].join("\n");
+      const order = selectedOrder() || readingOrders.pickup;
+      if (!order.length) return showStatus("请先选择字段顺序。");
+      const examples = ["示例甲", "示例乙", "示例丙"].map((name, index) => {
+        const values = {
+          姓名: name, 证件号: `0000002000010100${index + 1}X`, 电话: `1380000000${index + 1}`,
+          价格: index === 1 ? "380" : "299", 上车位置: ["望京东", "宋家庄", "国贸"][index],
+          收款人: PAYEE_PRESETS[index], 尾款: "100", 住宿: "标间", 保险: "已投保"
+        };
+        return order.map(field => values[field] || "示例").join("，");
+      });
+      document.getElementById("rawInput").value = examples.join("\n");
+      resizeInput();
     };
 
-    document.getElementById("exportCurrentBtn").onclick = () => {
+    document.getElementById("exportCurrentBtn").onclick = async () => {
       const name = state.activeSheet;
+      if (!name) {
+        showStatus("暂无活动，请先新建活动。");
+        return;
+      }
       const rows = state.sheets[name] || [];
       if (!rows.length) {
         showStatus("当前表为空，无法导出。");
@@ -1103,60 +3580,215 @@
       const now = new Date();
       const datePrefix = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
       const fileName = `${datePrefix}-${name}.xlsx`;
-      triggerXlsxDownload(name, rows, fileName);
-      if (!Array.isArray(state.exportHistory)) state.exportHistory = [];
-      state.exportHistory.unshift({
-        id: now.getTime(),
-        fileName,
-        sheetName: name,
-        count: rows.length,
-        exportedAt: formatDateTime(now),
-        rows: rows.map(r => ({ ...r }))
-      });
-      if (state.exportHistory.length > 50) state.exportHistory.length = 50;
-      saveState();
-      renderHistory();
-      showStatus(`已导出 ${fileName}（共 ${rows.length} 条，全部采用文本格式防身份证截断）`);
-    };
-
-    document.getElementById("clearHistoryBtn").onclick = () => {
-      if (!(state.exportHistory && state.exportHistory.length)) return;
-      if (!confirm("确定清空所有导出历史记录吗？")) return;
-      state.exportHistory = [];
-      saveState();
-      renderHistory();
-    };
-
-    let historyExpanded = false;
-    function toggleHistory() {
-      historyExpanded = !historyExpanded;
-      document.getElementById("historyContainer").style.display = historyExpanded ? "block" : "none";
-      document.getElementById("toggleHistoryBtn").textContent = historyExpanded ? "收起 ▴" : "展开查看 ▾";
-    }
-    document.getElementById("toggleHistoryBtn").onclick = toggleHistory;
-    document.getElementById("historyTitle").onclick = toggleHistory;
-
-    document.getElementById("clearCurrentBtn").onclick = () => {
-      if (!confirm(`确定清空「${state.activeSheet}」的所有记录吗？`)) return;
-      state.sheets[state.activeSheet] = [];
-      saveState();
-      render();
-    };
-
-    document.getElementById("deleteSheetBtn").onclick = () => {
-      const names = Object.keys(state.sheets);
-      if (names.length <= 1) {
-        showStatus("至少需要保留一个表格。");
+      if (!SUPPORTS_FS_ACCESS) {
+        triggerXlsxDownload(name, rows, fileName);
+        showStatus(`已发起下载 ${fileName}，请在下载目录核对。`);
         return;
       }
-      if (!confirm(`确定删除表格「${state.activeSheet}」吗？`)) return;
-      delete state.sheets[state.activeSheet];
-      state.activeSheet = Object.keys(state.sheets)[0];
-      saveState();
-      render();
+      if (!dirHandle) {
+        openBindModal("选择归档目录", `将当前页面的名单写入所选目录的归档区。该目录中的工作文件会保留。`,
+          { type: "archive", name, datePrefix });
+        return;
+      }
+      return runWorkspaceAction(async () => {
+        if (unsaved.has(name)) throw new Error("请先处理名单上方的保存失败提示，再归档。");
+        if (!diskVersions.has(name)) throw new Error("请刷新目录并重新核对当前活动。");
+        await withFileLock(() => archiveSheet(name, dirHandle, datePrefix));
+      });
     };
 
-    render();
+    document.getElementById("clearCurrentBtn").onclick = async () => {
+      if (!state.activeSheet) {
+        showStatus("暂无活动可清空。");
+        return;
+      }
+      const count = state.sheets[state.activeSheet].length;
+      const hiddenCount = count - visibleIndices.length;
+      const hiddenNote = hiddenCount > 0 ? `其中包含筛选隐藏的 ${hiddenCount} 人。` : "";
+      if (!confirm(`确定清空「${state.activeSheet}」全部 ${count} 条记录吗？${hiddenNote}`)) return;
+      rememberChange(state.activeSheet, "清空当前表");
+      state.sheets[state.activeSheet] = [];
+      render();
+      await queueDiskWrite(state.activeSheet);
+    };
+
+    let pendingDeleteSheet = "";
+    const deleteModal = document.getElementById("deleteModal");
+    const deleteModalMsg = document.getElementById("deleteModalMsg");
+
+    function closeDeleteModal() {
+      deleteModal.classList.remove("open");
+      pendingDeleteSheet = "";
+    }
+
+    document.getElementById("deleteSheetBtn").onclick = () => {
+      if (!state.activeSheet) {
+        showStatus("暂无可删除的活动。");
+        return;
+      }
+      const targetName = state.activeSheet;
+      const rowCount = (state.sheets[targetName] || []).length;
+      pendingDeleteSheet = targetName;
+      deleteModalMsg.textContent = rowCount > 0
+        ? `确定删除活动「${targetName}」吗？（内含 ${rowCount} 条数据，删除后无法恢复）`
+        : `确定删除空活动「${targetName}」吗？`;
+      deleteModal.classList.add("open");
+    };
+
+    document.getElementById("deleteCancelBtn").onclick = closeDeleteModal;
+    deleteModal.onclick = (e) => {
+      if (e.target === deleteModal) closeDeleteModal();
+    };
+
+    let pendingBindAction = null;
+    const archiveBindModal = document.getElementById("archiveBindModal");
+    function openBindModal(title, msg, action) {
+      document.getElementById("bindModalTitle").textContent = title;
+      document.getElementById("bindModalMsg").textContent = msg;
+      pendingBindAction = action;
+      archiveBindModal.classList.add("open");
+    }
+    function closeArchiveBindModal() {
+      archiveBindModal.classList.remove("open");
+      pendingBindAction = null;
+    }
+    document.getElementById("archiveBindCancelBtn").onclick = closeArchiveBindModal;
+    archiveBindModal.onclick = (e) => {
+      if (e.target === archiveBindModal) closeArchiveBindModal();
+    };
+    document.getElementById("archiveBindOkBtn").onclick = () => {
+      const action = pendingBindAction;
+      closeArchiveBindModal();
+      if (!action) return;
+      return runWorkspaceAction(async () => {
+        const folder = await window.showDirectoryPicker({ mode: "readwrite" });
+        if (action.type === "archive") {
+          await withFileLock(() => archiveSheet(action.name, folder, action.datePrefix));
+          if (!Object.keys(state.sheets).length) await loadFolderIntoState(folder);
+        } else if (await loadFolderIntoState(folder)) {
+          await createActivity(action.name);
+        }
+      });
+    };
+
+    document.getElementById("deleteOkBtn").onclick = () => {
+      const name = pendingDeleteSheet;
+      if (!name) return;
+      closeDeleteModal();
+      return runWorkspaceAction(async () => {
+        if (dirHandle) {
+          if (unsaved.has(name)) throw new Error("当前修改尚未保存，请先处理保存失败提示。");
+          await requireWriteAccess(dirHandle);
+          await withFileLock(async () => {
+            const version = diskVersions.get(name);
+            if (!version) throw new Error("找不到已核对的工作文件，请刷新目录。");
+            await checkVersion(dirHandle, version);
+            await dirHandle.removeEntry(version.fileName);
+          });
+        }
+        removeSheetFromState(name);
+        render();
+        showStatus(`已删除活动「${name}」${dirHandle ? "及对应工作文件" : "的浏览器记录"}。`);
+      });
+    };
+
+    async function connectFolder(folder) {
+      if (await loadFolderIntoState(folder)) {
+        showStatus(`已连接「${folder.name}」，共加载 ${Object.keys(state.sheets).length} 个活动。`);
+      }
+    }
+
+    document.getElementById("bindFolderBtn").onclick = () => runWorkspaceAction(async () => {
+      await connectFolder(await window.showDirectoryPicker({ mode: "readwrite" }));
+    });
+
+    document.getElementById("reconnectFolderBtn").onclick = () => runWorkspaceAction(async () => {
+      if (!savedDirHandle) return;
+      if (await ensureDirWritePermission(savedDirHandle)) {
+        await connectFolder(savedDirHandle);
+        return;
+      }
+      let folder;
+      try {
+        folder = await window.showDirectoryPicker({ mode: "readwrite", startIn: savedDirHandle });
+      } catch (error) {
+        if (error.name === "AbortError") throw error;
+        folder = await window.showDirectoryPicker({ mode: "readwrite" });
+      }
+      await connectFolder(folder);
+    });
+
+    document.getElementById("refreshFolderBtn").onclick = () => runWorkspaceAction(() => connectFolder(dirHandle));
+
+    document.getElementById("importXlsxBtn").onclick = () => {
+      document.getElementById("importXlsxInput").click();
+    };
+
+    document.getElementById("importXlsxInput").onchange = event => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      return runWorkspaceAction(async () => {
+        const parsed = await readXlsxToRecords(await file.arrayBuffer());
+        const name = archiveActivityName(file.name.replace(/^归档-/, "")) || "导入活动";
+        if (!validActivityName(name)) throw new Error("请修改导入文件名。");
+        activitySearch.value = "";
+        switchView(false);
+        const summary = await upsertRecords(parsed.records.map(row => ({ ...row, target: name })), { ...parsed, name });
+        showStatus(summary);
+      });
+    };
+
+    async function unlockApp() {
+      document.getElementById("authGate").classList.remove("open");
+      document.getElementById("authInput").value = "";
+      appShell.style.display = "block";
+      updateFolderUi();
+      render();
+      renderArchiveList();
+      if (SUPPORTS_FS_ACCESS) {
+        await runWorkspaceAction(async () => {
+          savedDirHandle = await loadDirHandleFromIdb();
+          updateFolderUi();
+          if (savedDirHandle && !unsaved.size && await savedDirHandle.queryPermission({ mode: "readwrite" }) === "granted") {
+            await loadFolderIntoState(savedDirHandle);
+          }
+        });
+      }
+    }
+
+
+    function initAuth() {
+      let saved = "";
+      try { saved = localStorage.getItem(AUTH_STORAGE_KEY) || ""; } catch (_) {}
+      if (saved === EXPECTED_AUTH_HASH) {
+        unlockApp();
+        return;
+      }
+      const gate = document.getElementById("authGate");
+      const input = document.getElementById("authInput");
+      const errEl = document.getElementById("authErr");
+      gate.classList.add("open");
+      setTimeout(() => input.focus(), 50);
+
+      const tryUnlock = () => {
+        const entered = cleanText(input.value);
+        if (hashPasscode(entered) === EXPECTED_AUTH_HASH) {
+          try { localStorage.setItem(AUTH_STORAGE_KEY, EXPECTED_AUTH_HASH); } catch (_) {}
+          errEl.textContent = "";
+          unlockApp();
+        } else {
+          errEl.textContent = "口令不正确，请重新输入";
+          input.select();
+        }
+      };
+      document.getElementById("authSubmitBtn").onclick = tryUnlock;
+      input.onkeydown = (e) => {
+        if (e.key === "Enter" && !e.isComposing) tryUnlock();
+      };
+    }
+
+    initAuth();
   </script>
 </body>
 </html>
